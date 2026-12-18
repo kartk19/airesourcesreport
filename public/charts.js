@@ -1,3 +1,4 @@
+import {presets} from './lifetime.js'
 import {compute,showerMinutes,showerResult,defaults,lenses,units,allowed,tier,num} from './model.js'
 
 const dietNames=['High meat','Low meat','Vegan','Vegetarian','Medium meat']
@@ -82,7 +83,12 @@ export function createChart(root,{onCount,onLens,onOpen,onChange,initial={}}={})
  <div class="diet-fields">Diet<span>${dietSelect('fromDiet','Starting diet')} → ${dietSelect('toDiet','Ending diet')}</span></div>
  <label>AI sources<select data-filter aria-label="Chart AI source filter">${lenses.map((s,i)=>`<option value="${i}">${s}</option>`).join('')}</select></label>
  </div>
- <div class="chart-bar">${group('change',[1,0],['Change','Totals'],'Comparison type')}${group('log',[0,1],['Linear','Log₁₀'],'Axis scale')}</div>
+ <div class="chart-bar">${group('change',[1,0],['Change','Totals'],'Comparison type')}
+  <div class="lifetime-control">
+   <div><span class="lifetime-label">Lifetime queries</span><button class="why" data-action="lifetime">Why 150B?</button></div>
+   ${group('billions',presets,presets.map(n=>n+'B'),'Lifetime queries per model')}
+  </div>
+  ${group('log',[0,1],['Linear','Log₁₀'],'Axis scale')}</div>
  <div class="vs-summary" aria-live="polite"></div>
  <div class="vs-label"></div>
  <div class="vs-plot"></div>
@@ -109,7 +115,11 @@ export function createChart(root,{onCount,onLens,onOpen,onChange,initial={}}={})
    (c.log?'Each power of ten is a tenfold increase. Zero has no log position. ':'')+
    (c.metric===0?'AI consumption, tap flow and food-production water use are different measures. The ratio compares liters only.':c.metric===1?'AI and diet estimates cover different lifecycle stages.':'Comparable household and diet electricity data are unavailable.')
   el('.vs-details').hidden=true
-  root.querySelectorAll('[data-chart]').forEach(b=>b.setAttribute('aria-pressed',c[b.dataset.chart]===+b.dataset.option))
+  el('.lifetime-label').textContent='Lifetime queries'+(presets.includes(state.billions)?'':' · '+num(state.billions)+'B')
+  root.querySelectorAll('[data-chart]').forEach(b=>{
+   const value=b.dataset.chart==='billions'?state.billions:c[b.dataset.chart]
+   b.setAttribute('aria-pressed',value===+b.dataset.option)
+  })
   root.querySelectorAll('[data-cfield]').forEach(e=>e.value=c[e.dataset.cfield])
   root.querySelectorAll('[data-count]').forEach(e=>{if(document.activeElement!==e)e.value=state[e.dataset.count]})
   el('[data-filter]').value=state.lens
@@ -123,7 +133,11 @@ export function createChart(root,{onCount,onLens,onOpen,onChange,initial={}}={})
   const button=event.target.closest('button')
   if(!button)return
   const {chart,option,bar}=button.dataset
-  if(chart){c[chart]=+option;draw()}
+  if(chart==='billions'){
+   state.billions=+option
+   if(onCount)onCount('billions',state.billions)
+   else draw()
+  }else if(chart){c[chart]=+option;draw()}
   if(bar!=null){
    const r=list[+bar]
    if(onOpen)return onOpen(r,c)
@@ -155,5 +169,5 @@ export function createChart(root,{onCount,onLens,onOpen,onChange,initial={}}={})
   draw()
  }
  draw()
- return {update,snapshot:()=>({options:{...c},bars:list})}
+ return {update,snapshot:()=>({options:{...c,billions:state.billions},bars:list})}
 }

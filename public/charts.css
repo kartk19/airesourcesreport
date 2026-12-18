@@ -70,3 +70,16 @@
  .vs-summary>div:last-child strong{flex-shrink:0;max-width:50%}
 }
 .impact .vs-assumption+.vs-guide{margin-top:5px}
+.lifetime-control{display:flex;align-items:center;gap:14px;font-size:13px;font-weight:600}
+.lifetime-label{display:block}
+.impact .why{color:var(--blue);font-size:13px;line-height:1.55}
+.impact .why:hover{text-decoration:underline;text-underline-offset:3px}
+@container(max-width:800px){
+ .impact .chart-bar{row-gap:12px}
+ .lifetime-control{order:-1;flex-basis:100%;justify-content:space-between}
+}
+@container(max-width:350px){
+ .lifetime-control{flex-wrap:wrap;gap:6px}
+ .lifetime-control>div{display:flex;align-items:center;justify-content:space-between;width:100%;gap:5px}
+ .lifetime-control .switch button{flex:1}
+}

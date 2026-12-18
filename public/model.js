@@ -1,3 +1,4 @@
+import {defaultBillions} from "./lifetime.js"
 // Inputs are per query in mL, g CO2e and Wh. Null denotes an unreported quantity.
 export const factors = [
   ['ChatGPT & Codex · mean', [0.97,11],1.5,2.9,'OAI','July 2026 traffic. We pair the fleet mean for cooling with a US electricity mean including gross reservoir evaporation. This mixed-geography proxy is our calculation. US grid carbon excludes manufacturing.'],
@@ -23,7 +24,7 @@ export const diets = [
   ['Vegetarian',0.53,4.16,6.01,'Vegetarian, excluding meat and fish',[0.38,0.89],[3.31,5.82],[5.04,9.32]],
   ['Medium meat',0.78,7.04,11.28,'Medium meat intake, 50–99 g/day',[0.54,2.02],[5.26,9.39],[7.38,26.32]]
 ]
-export const defaults={days:365,metric:0,ai:0,diet:0,home:0,active:1000,passive:10,model:5,lens:2,passiveModel:-1,billions:10,flow:2.2,minutes:2,times:2,shower:2.5}
+export const defaults={days:365,metric:0,ai:0,diet:0,home:0,active:1000,passive:10,model:5,lens:2,passiveModel:-1,billions:defaultBillions,flow:2.2,minutes:2,times:2,shower:2.5}
 export const gallon=3.785412
 export const units=['L','kg CO₂e','kWh']
 export const names=['Water use','Carbon emissions','Electricity']

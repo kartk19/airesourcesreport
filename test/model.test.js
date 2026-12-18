@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {compute,defaults,rows,factors,allowed} from '../public/model.js'
 import {sources} from '../public/sources.js'
-const d={...defaults,days:1,active:100,passive:5,model:0,lens:0}
+const d={...defaults,billions:10,days:1,active:100,passive:5,model:0,lens:0}
 const near=(x,y)=>assert.ok(Math.abs(x-y)<1e-8,`${x} vs ${y}`)
 test('OpenAI mixed means and separate medians',()=>{
  near(compute(d,0,0).serving,1.197)
@@ -92,10 +92,10 @@ test('Default hero matches the yearly neutral water comparison',()=>{
  assert.deepEqual([chartDefaults.metric,chartDefaults.days,chartDefaults.change,chartDefaults.log,chartDefaults.toDiet],[0,365,0,0,0])
  assert.deepEqual([defaults.passive,defaults.active,defaults.lens,defaults.model],[10,1000,2,5])
  assert.equal(bars.length,13)
- near(bars[0].value,63.684835)
- near(bars[1].value,6368.4835)
+ near(bars[0].value,61.831949)
+ near(bars[1].value,6183.1949)
  near(bars.at(-1).value,324850)
- assert.equal((bars.at(-1).value/bars[1].value).toFixed(3),'51.009')
+ assert.equal((bars.at(-1).value/bars[1].value).toFixed(3),'52.538')
  assert.deepEqual(makeScale(bars,chartDefaults.log).ticks,[0,80000,160000,240000,320000,400000])
 })
 
@@ -115,4 +115,32 @@ test('Three full daily showers use the same flow rate in both chart modes',()=>{
   }
  }
  for(const metric of [1,2])assert.ok(!compareRows(defaults,{...chartDefaults,metric}).some(r=>r.kind==='shower'))
+})
+
+import {lifetime,presets} from '../public/lifetime.js'
+test('Public traffic inputs reproduce the 150B lifetime estimate',()=>{
+ assert.deepEqual(lifetime.openaiDays,[63,93])
+ assert.deepEqual(lifetime.anthropicDays,[133])
+ const daily=18e9/700e6/7*1.2e9
+ near(lifetime.openaiTotal/1e9,daily*78*.75/1e9)
+ near(lifetime.anthropicTotal/1e9,daily*7.2/81.23*133*.75/1e9)
+ near(lifetime.average/1e9,148.42629771347)
+ assert.equal(defaults.billions,150)
+ assert.deepEqual(presets,[30,150,400])
+ const ids=lifetime.steps.flatMap(step=>step.refs)
+ assert.equal(ids.length,9)
+ for(const id of ids)assert.ok(sources.some(x=>x.id===id&&x.bias&&x.url))
+})
+test('Switching lifetime queries changes only the upstream share',()=>{
+ for(const metric of [0,1,2])for(const model of factors.keys()){
+  const baseline=rows({...defaults,metric,model})
+  for(const billions of presets){
+   rows({...defaults,metric,model,billions}).forEach((r,i)=>{
+    const original=baseline[i]
+    if(r.group!==0 || r.allocated===null)return assert.equal(r.value,original.value)
+    near(r.serving,original.serving)
+    near(r.allocated,original.allocated*150/billions)
+   })
+  }
+ }
 })
