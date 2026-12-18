@@ -1,3 +1,4 @@
+import {lifetime,presets} from './lifetime.js'
 import {createChart,chartDefaults} from './charts.js'
 import {showerMinutes,showerResult,lenses,tier,allowed,choose,factors,diets,defaults,labels,categories,names,compute,rows,num,gallon} from './model.js'
 import {sources,ranks} from './sources.js'
@@ -21,10 +22,22 @@ function modal(title,html){
  $('.modalhead button').focus({preventScroll:true})
 }
 const modelOptions=(selected)=>allowed(s.lens).map(i=>`<option value="${i}" ${i===selected?'selected':''}>${factors[i][0]}</option>`).join('')
-const budgetNote='The default 10 billion lifetime queries is an illustrative denominator, not a provider disclosure. We assign every query an equal share. Doubling the lifetime volume halves only that share.'
-const filterNote='The filter restricts the publications supplying AI inputs. It does not change diet or household data. Secondary sources can reuse the same underlying research. No group has a verified complete lifecycle inventory.'
+const budgetNote='We estimate 150 billion lifetime queries per model release from ChatGPT and Claude usage and launch dates. Neither lab reports this lifetime total. Each query gets an equal share of training and development. Changing this estimate leaves the cost of serving a query unchanged.'
+const filterNote='The filter applies to AI resource studies. All filters share the same adjustable lifetime assumption, which uses provider and third-party traffic data. Diet and household inputs stay fixed. Secondary sources can reuse research. No group has a verified complete lifecycle inventory.'
+const whyLink='<button class="sub" data-action="lifetime">How we estimated 150 billion queries</button>'
+function lifetimeExplanation(){
+ const current=compute(s,0,0)
+ return `<p><b>Current setting · ${num(s.billions)} billion queries per model.</b> This is the total across all users. ${budgetNote}</p>
+ <p>${lifetime.scope}</p>
+ ${lifetime.steps.map(({title,formula,note,refs:ids},i)=>`<h3>${i+1}. ${title}</h3><div class="math">${formula}</div><p>${note} ${refs(ids)}</p>`).join('')}
+ <h3>What changes in your results?</h3>
+ <p>${lifetime.sensitivity}</p>
+ <p>Active user · ${current.method} · ${current.metric} · ${s.days} ${s.days===1?'day':'days'}</p>
+ <div class="math">${current.formula}</div>
+ <p>${filterNote}</p>`
+}
 function lifeInfo(r){
- return `<h3>Upstream allocation</h3><p>${r.stages} ${r.limits}</p><p>${budgetNote}</p><p>Unreported stages remain outside this subtotal. ${refs(r.refs)}</p>`
+ return `<h3>Upstream allocation</h3><p>${r.stages} ${r.limits}</p><p>${budgetNote} ${whyLink}</p><p>Unreported stages remain outside this subtotal. ${refs(r.refs)}</p>`
 }
 function compare(){
  const chosen=allowed(s.lens)
@@ -37,8 +50,8 @@ function compare(){
 function lifecycle(){
  const r=compute(s,0,s.metric===2?0:s.ai)
  modal('AI lifecycle coverage',`<p>${r.method} · ${r.label} · ${r.metric}</p><div class="math">${r.formula}</div>${lifeInfo(r)}<h3>How lifetime use changes the estimate</h3>
- ${[s.billions/10,s.billions,s.billions*10].map(b=>`<p>${num(b)} billion queries → ${display(compute({...s,billions:b},0,r.i))}</p>`).join('')}
- <p>These are sensitivity tests at one tenth, one and ten times your input. They are not forecasts. Training data generation is explicit in the Olmo 3 study. No source covers all data collection, storage, hardware, networks and disposal.</p><button class="btn solid" data-action="adjust">Adjust inputs</button>`)
+ ${[...new Set([...presets,s.billions])].sort((a,b)=>a-b).map(b=>`<p>${num(b)} billion queries → ${display(compute({...s,billions:b},0,r.i))}</p>`).join('')}
+ <p>${lifetime.sensitivity} Training data generation is explicit in the Olmo 3 study. No source covers all data collection, storage, hardware, networks and disposal.</p><button class="btn solid" data-action="adjust">Adjust inputs</button>`)
 }
 function adjust(){
  modal('Adjust inputs',`<form id="inputs"><h3>AI usage</h3>
@@ -144,6 +157,7 @@ function methods(){
  <p>For OpenAI and Gemini estimates, we pair serving figures with Olmo 3 development totals because Olmo reports synthetic training data, development runs, final training and hardware. This cross-model proxy is hypothetical. It does not estimate actual OpenAI training. OpenAI reports 2.43 Wh per query for one flagship pretraining run at an interim date. We exclude that number to avoid counting training twice. ${refs(['OLMO','OAI'])}</p>
  <p>${filterNote} The neutral group uses a university-led GPT-3 study and public conversion data. Neutral means lower apparent conflict based on author affiliations. The university study’s funding is unverified. The critical group uses Earth.Org articles. Its two water scenarios share a power estimate. The AI-favorable group uses lab or provider reports. All sources unlocks every choice without averaging them.</p>
  ${[0,1].map(i=>{const r=compute(s,0,i);return '<h3>'+r.label+' · '+r.method+'</h3><div class="math">'+r.formula+'</div>'+lifeInfo(r)}).join('')}`),
+ details('How we estimated 150 billion lifetime queries',lifetimeExplanation()),
  details('What counts as water use?',`<p>Withdrawal is water taken from a source. Consumption is the portion that does not return to the immediate water environment, for example through evaporation. Flow at your tap is delivered water, some of which can return after treatment. ${ref('USGS')}</p>
  <p>AI estimates may cover cooling alone or also the power supply. We keep the food study’s water-use measure in its own category. It describes production across a diet. We do not add green rainwater or grey pollution-dilution volumes from separate footprint studies. ${refs(['LI','DIET','FARM'])}</p>
  <p>Liters alone cannot express local harm. Water scarcity and season matter. One US analysis traced about one fifth of the direct server water footprint to watersheds under moderate to high stress. ${refs(['BASIN','OWID'])}</p>`),
@@ -214,15 +228,17 @@ function download(kind){
  }
  const cols=Object.keys(records[0])
  const csv=[cols,...records.map(r=>cols.map(k=>r[k]))].map(row=>row.map(x=>'"'+String(x??'').replaceAll('"','""')+'"').join(',')).join('\r\n')
- const bundle={asOf:'2026-12-17',inputs:s,chart:view,defaults,assumptions,budgetNote,filterNote,lenses,limitations:$('#gaps').textContent,records,sourceComparison:allowed(s.lens).flatMap(model=>[0,1,2].map(metric=>compute({...s,metric,model},0,0))),aiSchema:['scenario','waterComponentsML','gramsCO2e','Wh','source','scope'],factors,dietSchema:['diet','m3','kgCO2e','m2','definition','water95','carbon95','land95'],diets,showerMinutes,gallon,ranks,sources,preliminaryAssessments:index.map(screen),indexSchema:['title','year','publisher','DOI','funder','affiliations','firstAuthorFamily','type'],index}
+ const bundle={asOf:'2026-12-17',inputs:s,chart:view,defaults,assumptions,lifetime,budgetNote,filterNote,lenses,limitations:$('#gaps').textContent,records,sourceComparison:allowed(s.lens).flatMap(model=>[0,1,2].map(metric=>compute({...s,metric,model},0,0))),aiSchema:['scenario','waterComponentsML','gramsCO2e','Wh','source','scope'],factors,dietSchema:['diet','m3','kgCO2e','m2','definition','water95','carbon95','land95'],diets,showerMinutes,gallon,ranks,sources,preliminaryAssessments:index.map(screen),indexSchema:['title','year','publisher','DOI','funder','affiliations','firstAuthorFamily','type'],index}
  const link=document.createElement('a')
  link.href=URL.createObjectURL(new Blob([kind==='csv'?csv:JSON.stringify(bundle,null,2)],{type:kind==='csv'?'text/csv;charset=utf-8':'application/json'}))
  link.download='airesourcesreport-'+s.days+'days.'+kind
  link.click();setTimeout(()=>URL.revokeObjectURL(link.href),10000)
 }
 const actions={
- close:()=>box.close(),adjust,compare,lifecycle,reset:()=>{s={...defaults};render(null,chartDefaults)},
- download:()=>modal('Download data',`<p>Export the current ${s.days}-day scenario and the chart’s ${chart.snapshot().options.days}-day comparison. CSV includes all profiles, metrics, formulas and source IDs. Blank values mean unavailable.</p><button class="btn solid" data-action="csv">${icon('download')}Download results (CSV)</button><p>JSON also includes assumptions, defaults, source links, bias assessments and the reading list.</p><button class="btn outlined" data-action="json">${icon('download')}Download full dataset (JSON)</button>`),
+ close:()=>box.close(),adjust,compare,lifecycle,
+ lifetime:()=>modal('Why 150 billion queries?',lifetimeExplanation()),
+ reset:()=>{s={...defaults};render(null,chartDefaults)},
+ download:()=>modal('Download data',`<p>Export the current ${s.days}-day scenario and the chart’s ${chart.snapshot().options.days}-day comparison. CSV includes all profiles, metrics, formulas and source IDs. Blank values mean unavailable.</p><button class="btn solid" data-action="csv">${icon('download')}Download results (CSV)</button><p>JSON also includes the lifetime query calculation, assumptions, defaults, source links, bias assessments and the reading list.</p><button class="btn outlined" data-action="json">${icon('download')}Download full dataset (JSON)</button>`),
  csv:()=>download('csv'),json:()=>download('json'),
  rubric:()=>{const el=$$('#methods details').at(-1);el.open=true;el.scrollIntoView()}
 }
@@ -231,7 +247,16 @@ document.addEventListener('click',e=>{
  if(!button)return
  const b=button.dataset
  if(b.action)actions[b.action]()
- if(b.source)modal('Source disclosure',sourceDetails(sources.find(x=>x.id===b.source)))
+ if(b.source){
+  const fromLifetime=box.contains(button)&&$('#modalHeading').textContent==='Why 150 billion queries?'
+  const scroll=box.scrollTop
+  modal('Source disclosure',sourceDetails(sources.find(x=>x.id===b.source))+(fromLifetime?'<button class="btn outlined" id="backToEstimate">Back to calculation</button>':''))
+  if(fromLifetime)$('#backToEstimate').onclick=()=>{
+   actions.lifetime()
+   box.scrollTop=scroll
+   box.querySelector('[data-source="'+b.source+'"]').focus({preventScroll:true})
+  }
+ }
  if(b.math)math(...b.math.split(',').map(Number))
  if(b.factor!=null){box.close();s.model=+b.factor;render();$('#compare').scrollIntoView()}
  if(b.lib!=null){lib=+b.lib;library()}
@@ -263,7 +288,7 @@ window.addEventListener('scroll',activeNav,{passive:true})
 $$('[data-icon]').forEach(el=>el.outerHTML=icon(el.dataset.icon))
 $('#gaps').innerHTML=`
  <article><h3>Training data and hardware</h3><p>Olmo 3 reports synthetic data generation and estimates hardware for development. The other studies provide less detail. We could not isolate all data collection, cleaning, storage, annotation, failed runs, retraining, chip production, construction, transport or disposal. Serving hardware, network traffic and end-user devices are incompletely covered.</p></article>
- <article><h3>How many queries share training?</h3><p>Providers have not disclosed final lifetime usage for these scenarios. Ten billion is an adjustable assumption. Equal shares ignore query complexity and model routing. Some alternative estimates pair two different model families. The results are illustrative allocations, not measured personal footprints or guaranteed savings.</p></article>
+ <article><h3>How many queries share training?</h3><p>The 150 billion default depends on assumed routing, activity per user and Claude messages per session. ${lifetime.scope} ${whyLink}</p></article>
  <article><h3>Source filters and funding</h3><p>A publication’s stance is an editorial assessment. A critical article may cite a vendor, and universities can receive industry funding. We cannot establish every grant or motive. Changing groups changes model vintage, workload, geography and coverage together, so differences cannot be attributed to bias alone.</p></article>
  <article><h3>Water and carbon boundaries</h3><p>Cooling losses, power generation, food production and delivered tap water are distinct. We lack local return flows, seasonal scarcity, actual grid mix and home heating data. Market-based carbon, grid estimates and whole-diet footprints have different boundaries. Cross-category ratios compare quantities, not equivalent harm.</p></article>
  <article><h3>Individual behavior</h3><p>UK diet groups approximate frequency using average grams. Regional supply chains, calories and waste vary. US fixture ratings may overstate flow. Query counts are examples. Passive AI in search, recommendations and other products is excluded even for the no-AI scenario.</p></article>
