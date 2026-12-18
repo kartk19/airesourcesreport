@@ -19,7 +19,9 @@ export const choose=(s,i)=>i===1&&s.passiveModel>=0?s.passiveModel:s.model
 export const diets = [
   ['Daily meat',0.89,10.24,16.78,'High meat intake, at least 100 g/day',[0.63,2.04],[7.04,15.95],[10.31,60.84]],
   ['Rare meat',0.71,5.37,8.31,'Low meat intake, under 50 g/day among meat eaters',[0.48,1.70],[4.26,6.99],[5.91,12.95]],
-  ['Plant-based',0.41,2.47,4.37,'Vegan diet, no animal products',[0.26,0.77],[2.09,3.36],[3.59,5.90]]
+  ['Plant-based',0.41,2.47,4.37,'Vegan diet, no animal products',[0.26,0.77],[2.09,3.36],[3.59,5.90]],
+  ['Vegetarian',0.53,4.16,6.01,'Vegetarian, excluding meat and fish',[0.38,0.89],[3.31,5.82],[5.04,9.32]],
+  ['Medium meat',0.78,7.04,11.28,'Medium meat intake, 50–99 g/day',[0.54,2.02],[5.26,9.39],[7.38,26.32]]
 ]
 export const defaults={days:1,metric:0,ai:0,diet:0,home:0,active:100,passive:5,model:0,lens:0,passiveModel:-1,billions:10,flow:2.2,minutes:2,times:2,shower:2.5,extra:1}
 export const gallon=3.785412
@@ -84,7 +86,7 @@ export function compute(s,group,i){
  }
  if(group===1){
   const a=diets[i], k=m===0?1000:1, value=m===2?null:a[m+1]*k*d
-  return {...base,value,refs:['DIET'],note:['100 g or more per day','Under 50 g per day','Vegan diet'][i],method:'EPIC-Oxford · '+(m===1?'Table 3':'Table 4'),
+  return {...base,value,refs:['DIET'],note:['100 g or more per day','Under 50 g per day','Vegan diet','No meat or fish','50–99 g per day'][i],method:'EPIC-Oxford · '+(m===1?'Table 3':'Table 4'),
    scope:a[4]+'. The group label approximates frequency using average mass. Estimates cover the whole diet at 2,000 kcal/day, standardized by age and gender.'+(m===2?'':' The published 95% uncertainty interval scales to '+a[m+5].map(x=>num(x*k*d)).join('–')+' '+unit+' over this period.'),
    formula:m===2?'Electricity is not reported separately.':num(a[m+1])+(m===0?' m³/day × 1,000 L/m³':' kg CO₂e/day')+' × '+period+' = '+num(value)+' '+unit}
  }
