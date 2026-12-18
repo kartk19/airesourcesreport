@@ -83,3 +83,8 @@
  .lifetime-control>div{display:flex;align-items:center;justify-content:space-between;width:100%;gap:5px}
  .lifetime-control .switch button{flex:1}
 }
+@media(max-width:920px),(pointer:coarse){
+ .impact .switch button,.impact .why,.impact .chart-fields :is(input,select){min-height:44px}
+ .impact .why{min-width:80px;text-align:right}
+ .lifetime-control>div:first-child{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+}
