@@ -2,7 +2,7 @@
 @font-face{font-family:Source;src:url(source-serif-4-latin-standard-normal.woff2);font-weight:200 900;font-display:swap}
 @font-face{font-family:Source;src:url(source-serif-4-latin-standard-italic.woff2);font-weight:200 900;font-style:italic;font-display:swap}
 *{box-sizing:border-box}
-:root{--ink:#112642;--muted:#50617a;--blue:#124fb9;--line:#dce4ec;--paper:#f6f9fc;--green:#28744a;--orange:#b2581a;scroll-behavior:smooth;scroll-padding-top:100px}
+:root{--ink:#112642;--muted:#40516a;--blue:#124fb9;--line:#dce4ec;--paper:#f6f9fc;--green:#28744a;--orange:#b2581a;scroll-behavior:smooth;scroll-padding-top:100px}
 body{margin:0;color:var(--ink);background:var(--paper);font:16px/1.53 DM,Arial,sans-serif}
 body:has(dialog[open]){overflow:hidden}
 .wrap{width:min(86%,1200px);margin:auto}
@@ -12,7 +12,7 @@ button,a{transition:color .18s,background .18s,border-color .18s,transform .18s}
 button{border:none;background:none;padding:0;font-weight:550}
 button:active{transform:translateY(1px)}
 a{text-decoration:none}a:hover,button:hover,summary:hover{color:var(--blue)}
-:focus-visible{outline:3px solid #5891eb;outline-offset:3px}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
 svg{width:1.25em;height:1.25em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0;vertical-align:middle}
 header{height:76px;background:white;position:sticky;top:0;z-index:5;box-shadow:0 1px 0 #1126420f}
 .bar,.brand,nav,.btn,.toolbar,.metrics,.period,.sheetbottom,.linehead,.sub,.filters,.libraryTabs,.modalhead,footer .wrap,footer a,.search,.control,.kicker,.ref{display:flex;align-items:center}
@@ -171,3 +171,6 @@ nav{margin-right:1%;gap:clamp(16px,2.1vw,38px)}
 @media(max-width:800px){#lifecycle{order:3;margin:0 auto;width:100%}#gaps{grid-template-columns:1fr;gap:20px}}
 @media(max-width:680px){#cards{padding:0 18px}.scopebar{padding:11px 14px;gap:9px}.scopebar label{font-size:0;gap:0}#lens{font-size:13px;padding:5px 24px 5px 8px;max-width:44vw;background-position:right 5px center}.scopebar [data-action=adjust]{font-size:12px}.sheetbottom .btn{grid-row:auto}.art{width:min(25vw,110px);height:min(25vw,110px)}}
 @media(min-width:1101px) and (max-height:920px){.toolbar{height:73px}}
+@media(max-width:920px),(pointer:coarse){
+ .sub[data-action=lifetime],.period button{min-height:44px}
+}
