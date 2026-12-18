@@ -23,7 +23,7 @@ export const diets = [
   ['Vegetarian',0.53,4.16,6.01,'Vegetarian, excluding meat and fish',[0.38,0.89],[3.31,5.82],[5.04,9.32]],
   ['Medium meat',0.78,7.04,11.28,'Medium meat intake, 50–99 g/day',[0.54,2.02],[5.26,9.39],[7.38,26.32]]
 ]
-export const defaults={days:1,metric:0,ai:0,diet:0,home:0,active:100,passive:5,model:0,lens:0,passiveModel:-1,billions:10,flow:2.2,minutes:2,times:2,shower:2.5,extra:1}
+export const defaults={days:365,metric:0,ai:0,diet:0,home:0,active:1000,passive:10,model:5,lens:2,passiveModel:-1,billions:10,flow:2.2,minutes:2,times:2,shower:2.5,extra:1}
 export const gallon=3.785412
 export const units=['L','kg CO₂e','kWh']
 export const names=['Water use','Carbon emissions','Electricity']

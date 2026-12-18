@@ -4,7 +4,7 @@ const dietNames=['High meat','Low meat','Vegan','Vegetarian','Medium meat']
 const order=[2,3,1,4,0]
 const colors=['#932e27','#e7ac32','#29815b','#51b484','#ed8037']
 const aiColors=['','#2761bc','#d58a26','#ce4841']
-export const chartDefaults={metric:0,days:365,change:1,log:1,fromDiet:2,toDiet:0}
+export const chartDefaults={metric:defaults.metric,days:defaults.days,change:0,log:0,fromDiet:2,toDiet:defaults.diet}
 const fmt=v=>v==null?'Unavailable':v.toLocaleString('en-US',{maximumSignificantDigits:5})
 const compact=n=>n.toLocaleString('en-US',{notation:'compact',maximumSignificantDigits:3})
 const titleFor=m=>['Water use','Carbon emissions','Electricity'][m]
