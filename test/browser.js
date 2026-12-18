@@ -51,6 +51,13 @@ for(const [n,liters] of [[30,'6,236.1'],[400,'6,174.9'],[150,'6,183.2']]){
  assert.equal(await page.locator('[data-chart=billions][aria-pressed=true]').innerText(),n+'B')
  assert.ok((await page.locator('#lifecycle').innerText()).includes(n+'B'))
 }
+await page.locator('.why').focus()
+await page.keyboard.press('Tab')
+const focus=await page.evaluate(()=>{
+ const el=document.activeElement,style=getComputedStyle(el)
+ return [el.dataset.option,style.outlineColor,style.outlineStyle]
+})
+assert.deepEqual(focus,['30','rgb(18, 79, 185)','solid'])
 await click('.why')
 assert.match(await page.locator('dialog').innerText(),/148.4263 billion/)
 assert.equal(await page.locator('dialog [data-source]').count(),9)

@@ -1,4 +1,4 @@
-.impact{container-type:inline-size;--ink:#112642;--line:#dce4ec;--muted:#50617a;--blue:#124fb9;--panel:#f2f6fb;--plain:white;--cols:minmax(155px,25%) 1fr minmax(114px,16%);color:var(--ink);font-size:15px}
+.impact{container-type:inline-size;--ink:#112642;--line:#dce4ec;--muted:#40516a;--blue:#124fb9;--panel:#f2f6fb;--plain:white;--cols:minmax(155px,25%) 1fr minmax(114px,16%);color:var(--ink);font-size:15px}
 #chart.impact{padding:clamp(16px,3vw,34px)}
 .impact *{box-sizing:border-box}
 .impact [hidden]{display:none!important}
