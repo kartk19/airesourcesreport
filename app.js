@@ -1,4 +1,4 @@
-import {factors,diets,defaults,labels,categories,names,compute,rows,num,gallon} from './model.js'
+import {lenses,tier,allowed,choose,factors,diets,defaults,labels,categories,names,compute,rows,num,gallon} from './model.js'
 import {sources,ranks} from './sources.js'
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)]
 const icon=n=>`<svg aria-hidden="true"><use href="icons.svg#${n}"/></svg>`
@@ -19,13 +19,37 @@ function modal(title,html){
  box.scrollTop=0
  $('.modalhead button').focus({preventScroll:true})
 }
+const modelOptions=(selected)=>allowed(s.lens).map(i=>`<option value="${i}" ${i===selected?'selected':''}>${factors[i][0]}</option>`).join('')
+const budgetNote='The default 10 billion lifetime queries is an illustrative denominator, not a provider disclosure. We assign every query an equal share. Doubling the lifetime volume halves only that share.'
+const filterNote='The filter restricts the publications supplying AI inputs. It does not change diet or household data. Secondary sources can reuse the same underlying research. No group has a verified complete lifecycle inventory.'
+function lifeInfo(r){
+ return `<h3>Upstream allocation</h3><p>${r.stages} ${r.limits}</p><p>${budgetNote}</p><p>Unreported stages remain outside this subtotal. ${refs(r.refs)}</p>`
+}
+function compare(){
+ const chosen=allowed(s.lens)
+ modal('Compare AI sources',`<p>${lenses[s.lens]} · ${names[s.metric]} · ${s.active} active queries/day × ${s.days} day${s.days===1?'':'s'}.</p><p>${filterNote}</p><p>Each row pairs a serving estimate with its available upstream stages. Different models, years and accounting choices confound any effect of bias.</p>
+ ${chosen.map(i=>{
+ const r=compute({...s,model:i},0,0)
+ return details(r.method+' · '+display(r),`<p>${r.alignment} ${refs(r.refs)}</p><p>${r.scope}</p><div class="math">${r.formula}</div>${lifeInfo(r)}<button class="sub" data-factor="${i}">Use this estimate</button>`)
+ }).join('')}`)
+}
+function lifecycle(){
+ const r=compute(s,0,s.metric===2?0:s.ai)
+ modal('AI lifecycle coverage',`<p>${r.method} · ${r.label} · ${r.metric}</p><div class="math">${r.formula}</div>${lifeInfo(r)}<h3>How lifetime use changes the estimate</h3>
+ ${[s.billions/10,s.billions,s.billions*10].map(b=>`<p>${num(b)} billion queries → ${display(compute({...s,billions:b},0,r.i))}</p>`).join('')}
+ <p>These are sensitivity tests at one tenth, one and ten times your input. They are not forecasts. Training data generation is explicit in the Olmo 3 study. No source covers all data collection, storage, hardware, networks and disposal.</p><button class="btn solid" data-action="adjust">Adjust inputs</button>`)
+}
 function adjust(){
  modal('Adjust inputs',`<form id="inputs"><h3>AI usage</h3>
- <label for="factor">Estimate per query</label>
- <select name="model" id="factor">${options(factors.map(f=>f[0]),s.model)}</select>
+ <p>${lenses[s.lens]} · Change the source filter on the calculator to see other estimates.</p><label for="factor">Active user estimate</label>
+ <select name="model" id="factor">${modelOptions(s.model)}</select>
  <p class="mini" id="explain"></p>
+ <label for="passiveFactor">Passive user estimate</label><select name="passiveModel" id="passiveFactor"><option value="-1">Same as active user</option>${modelOptions(s.passiveModel)}</select>
+ <p class="mini" id="passiveExplain"></p>
  ${field('active','Active queries per day',1,100000)}${field('passive','Passive queries per day',1,100000)}
- <p class="mini">The 100 and 5 presets are examples. Every query uses the selected factor so you can isolate frequency. No AI stays at zero.</p>
+ <p class="mini">The 100 and 5 presets are examples. Use matching estimates to isolate frequency. Choose separate ones to model different tasks. No AI stays at zero.</p>
+ <h3>Training and development</h3>
+ ${field('billions','Lifetime queries (billions)',0.001,100000,.001)}<p class="mini">${budgetNote} Apply this assumption to each selected model or family, including passive use.</p>
  <h3>Brushing your teeth</h3>
  ${field('flow','Tap flow (US gal/min)',0.01,20,.01)}${field('minutes','Running minutes per brush',0,30,.01)}${field('times','Brushes per day',1,20)}
  <p class="mini">Use 2.2 for a standard US tap or 1.5 for the WaterSense limit. Time only the running water you could avoid.</p>
@@ -34,6 +58,8 @@ function adjust(){
  <button class="btn solid">Apply inputs</button></form>`)
  const explain=()=>$('#explain').textContent=factors[+$('#factor').value][5]
  $('#factor').onchange=explain;explain()
+ const explainPassive=()=>$('#passiveExplain').textContent=factors[+$('#passiveFactor').value]?.[5]||''
+ $('#passiveFactor').onchange=explainPassive;explainPassive()
  $('#inputs').onsubmit=e=>{
   e.preventDefault()
   Object.assign(s,Object.fromEntries([...new FormData(e.target)].map(([k,v])=>[k,+v])))
@@ -44,18 +70,20 @@ function math(g,i){
  const r=compute(s,g,i)
  modal(r.label,`<h3>${r.metric} · ${s.days} ${s.days===1?'day':'days'}</h3>
  <div class="math">${r.formula}</div>
- <p>${r.method}</p><p>${r.scope}</p>
+ <p>${r.method}</p><p>${r.scope}</p>${g===0?lifeInfo(r):""}
  <h3>Assumptions</h3><p>${assumptions[g]}</p>
  <h3>Source notes and possible bias</h3>${r.refs.map(id=>sourceDetails(sources.find(x=>x.id===id))).join('')}
  ${g!==1?'<button class="btn outlined" data-action="adjust">Adjust inputs</button>':''}`)
 }
 const assumptions=[
- 'Active and passive mean 100 and 5 deliberate queries per day by default. These are editable thought experiments, not observed user averages. We repeat one factor for all queries and days. Longer tasks, images and tools can change it. No training allocation is added.',
+ 'Active and passive mean 100 and 5 deliberate queries per day by default. These are editable thought experiments, not observed user averages. Each profile repeats its selected factor every day. Longer tasks, images and tools can change it. We allocate reported upstream costs across lifetime queries.',
  'Daily and rare are shorthand for high and low average meat intake. The study did not group people by eating days. Plant-based here means vegan. These describe groups, not the effect of replacing one meal.',
  'Flow stays constant. Two minutes twice daily is a brushing recommendation. Leaving the tap on for that entire time is our scenario. We assume one extra shower minute a day by default. All fixture inputs can be changed.'
 ]
 function render(focus){
  const m=s.metric,d=s.days
+ $('#lens').innerHTML=options(lenses,s.lens)
+ $('#lifecycle').innerHTML=icon('info')+'Training included · '+num(s.billions)+'B queries'
  $('.metrics').innerHTML=names.map((n,i)=>`<button data-metric="${i}" aria-pressed="${m===i}">${icon(['droplet','cloud','zap'][i])}<span>${i===1?'Carbon<span class="wide"> emissions</span>':n}</span></button>`).join('')
  $('.period').innerHTML=[1,30,365].map((n,i)=>`<button data-days="${n}" aria-pressed="${d===n}">${['Daily','Monthly','Yearly'][i]}</button>`).join('')
  const groups=m===0?[0,1,2]:m===1?[0,1]:[0]
@@ -63,12 +91,13 @@ function render(focus){
  const i=m===2?j:s[keys[g]],r=compute(s,g,i)
  return `<article class="category g${g}"><div class="art" aria-hidden="true"></div>
  <h3>${m===2?r.label:categories[g]}</h3>
- ${m===2?'<div class="mini">'+factors[s.model][0]+'</div>':`<select aria-label="${categories[g]}" data-choice="${keys[g]}">${options(labels[g],i)}</select>`}
+ ${m===2?'<div class="mini">'+(i===2?'No deliberate queries':r.method)+'</div>':`<select aria-label="${categories[g]}" data-choice="${keys[g]}">${options(labels[g],i)}</select>`}
  <div class="mini">${r.note}</div>
  <div class="value ${r.value==null?'na':''}" aria-live="polite">${fmt(r.value)} <small>${r.value==null?'':r.unit}</small></div>
  <button class="sub" data-math="${g},${i}">${icon('calculator')}View calculation</button></article>`
  }).join('')
- $('#boundary').innerHTML=icon('info')+`<span>${['AI water consumption, food production water use and household tap flow measure different things. Compare volumes only.','AI operations and whole-diet footprints cover different stages. Household emissions depend on local water treatment and heating.','Electricity estimates cover AI inference. The diet and household sources give no comparable electricity figures.'][m]} AI estimate · ${factors[s.model][0]} ${ref(factors[s.model][4])}</span>`
+ const ai=compute(s,0,m===2?0:s.ai)
+ $('#boundary').innerHTML=icon('info')+`<span>${['AI water consumption, food production water use and household tap flow measure different things. Compare volumes only.','AI lifecycle estimates and whole-diet footprints cover different stages. Household emissions depend on local water treatment and heating.','Electricity includes model development or training and serving. The diet and household sources give no comparable electricity figures.'][m]} Lifecycle subtotal · ${ai.method}. ${ai.refs.includes('OLMO')?'Olmo 3 training proxy, including synthetic data.':'Some data preparation stages are unknown.'} ${refs(ai.refs)}</span>`
  $('#chartintro').textContent=names[m]+' per person over '+d+(d===1?' day':' days')+'. Each category uses its own linear scale. Select a row to check its calculation.'
  $('#chart').innerHTML=groups.map(g=>{
  const list=labels[g].map((_,i)=>compute(s,g,i)),max=Math.max(...list.map(r=>r.value||0))
@@ -82,7 +111,7 @@ function findings(){
  const unit=compute(s,0,0).unit
  const result=(title,body)=>'<p><b>'+title+'</b>'+body+'</p>'
  const ratio=(n)=>a>0?' That’s '+fmt(n/a)+' times the '+(s.metric?'emissions':'volume')+' of the active AI scenario.':''
- $('#findings').innerHTML=result('Active and passive AI',a==null?'Choose a different source under Adjust inputs to see this metric.':fmt(a)+' − '+fmt(b)+' = '+fmt(a-b)+' '+unit+' difference over the selected period. '+ref(factors[s.model][4]))+
+ $('#findings').innerHTML=result('Active and passive AI',a==null||b==null?'Choose a different source under Adjust inputs to see this metric.':fmt(a)+' − '+fmt(b)+' = '+fmt(a-b)+' '+unit+' difference over the selected period. '+refs([...new Set([0,1].flatMap(i=>compute(s,0,i).refs))]))+
  (s.metric!==2?result('Daily meat and plant-based diets',fmt(y)+' − '+fmt(z)+' = '+fmt(y-z)+' '+unit+' difference between study groups.'+ratio(y-z)+' '+ref('DIET')):'')+
  (s.metric===0?result('Turning off the tap',fmt(t)+' − 0 = '+fmt(t)+' L of delivered water saved.'+ratio(t)+' '+refs(['TAP','ADA'])):'')
 }
@@ -90,19 +119,24 @@ const details=(title,body)=>`<details><summary>${title}</summary><div class="pro
 function methods(){
  const open=$$('#methods details').map(e=>e.open)
  $('#methods').innerHTML=[
+ details('Lifecycle stages and training data',`<p><b>Per person = queries per day × days × (serving per query + upstream total ÷ lifetime queries).</b> We convert serving mL, g and Wh to L, kg and kWh before adding. This allocates sunk costs across use. One more prompt does not retrain the model.</p>
+ <p>${budgetNote} Your current assumption is ${num(s.billions*1e9)} queries. Each user scenario is an alternative, so we never add their shares together.</p>
+ <p>By default we pair OpenAI serving means with Olmo 3 development totals because Olmo reports synthetic training data, development runs, final training and hardware. This cross-model proxy is hypothetical. It does not estimate actual OpenAI training. OpenAI reports 2.43 Wh per query for one flagship pretraining run at an interim date. We exclude that number to avoid counting training twice. ${refs(['OLMO','OAI'])}</p>
+ <p>${filterNote} The neutral group uses a university-led GPT-3 study and public conversion data. Neutral means lower apparent conflict based on author affiliations. The university study’s funding is unverified. The critical group uses Earth.Org articles. Its two water scenarios share a power estimate. The AI-favorable group uses lab or provider reports. All sources unlocks every choice without averaging them.</p>
+ ${[0,1].map(i=>{const r=compute(s,0,i);return '<h3>'+r.label+' · '+r.method+'</h3><div class="math">'+r.formula+'</div>'+lifeInfo(r)}).join('')}`),
  details('What counts as water use?',`<p>Withdrawal is water taken from a source. Consumption is the portion that does not return to the immediate water environment, for example through evaporation. Flow at your tap is delivered water, some of which can return after treatment. ${ref('USGS')}</p>
  <p>AI estimates may cover cooling alone or also the power supply. We keep the food study’s water-use measure in its own category. It describes production across a diet. We do not add green rainwater or grey pollution-dilution volumes from separate footprint studies. ${refs(['LI','DIET','FARM'])}</p>
  <p>Liters alone cannot express local harm. Water scarcity and season matter. One US analysis traced about one fifth of the direct server water footprint to watersheds under moderate to high stress. ${refs(['BASIN','OWID'])}</p>`),
- details('AI queries, cooling and electricity',`<p>${assumptions[0]} ${ref('HUG')}</p><p>We start with OpenAI’s mean because it includes demanding requests, and show both cooling and power. Applying a US grid value to fleet-wide cooling is an approximation. The operator’s numbers lack independent data verification. Its median direct estimate is much smaller. Comparing choices below changes workload, hardware and accounting together. ${refs(['OAI','SUM'])}</p>
- <p><b>Query count × days × per-query factor ÷ 1,000</b> converts mL to L, grams to kg, or Wh to kWh. We never infer missing carbon or power from water.</p>
- ${factors.map(([n,w,c,e,id,scope],i)=>`<p><b>${n}</b> ${ref(id)}<br>${w.join(' + ')} mL · ${c==null?'Carbon unavailable':c+' g CO₂e'} · ${e==null?'Energy unavailable':e+' Wh'}<br>${scope} ${i>=5&&i<=7?'Energy = 4 Wh × '+[1.17,1.18,1.28][i-5]+'.':''}<br>For ${s.active} daily queries over ${s.days} day(s) this gives <b>${display(compute({...s,metric:0,model:i},0,0))}</b>. <button class="sub" data-factor="${i}">Use this estimate</button></p>`).join('')}`),
+ details('AI queries, cooling and electricity',`<p>${assumptions[0]} ${ref('HUG')}</p><p>For the unfiltered default we start with OpenAI’s mean because it includes demanding requests, and show both cooling and power. Applying a US grid value to fleet-wide cooling is an approximation. The operator’s numbers lack independent data verification. Its median direct estimate is much smaller. Comparing choices below changes workload, hardware and accounting together. ${refs(['OAI','SUM'])}</p>
+ <p>These are the <b>serving</b> factors allowed by your filter. Combined results also include upstream allocation. The historical GPT-3 scenarios derive carbon from electricity. Open each result for the grid conversion.</p>
+ ${allowed(s.lens).map(i=>{const [n,w,c,e,id,scope]=factors[i],r=compute({...s,metric:0,model:i},0,0);return `<p><b>${n}</b> ${refs(id==='EARTH'?['EARTH','GRID','TRAIN']:[id])}<br>${w.join(' + ')} mL · ${c==null?'Carbon modeled with eGRID':num(c)+' g CO₂e'} · ${e==null?'Energy unavailable':e+' Wh'}<br>${scope} ${i>=5&&i<=7?'Energy = 4 Wh × '+[1.17,1.18,1.28][i-5]+'.':''}<br>With upstream allocation, ${s.active} daily queries over ${s.days} day${s.days===1?'':'s'} give <b>${display(r)}</b>. <button class="sub" data-factor="${i}">Use this estimate</button></p>`}).join('')}`),
  details('Diet, carbon and land use',`<p>${assumptions[1]} Researchers linked food questionnaires from 55,504 UK participants to production estimates. We use medians normalized to 2,000 kcal/day, age and gender. The intervals reflect uncertainty in production and sourcing. ${refs(['DIET','OX'])}</p>
  ${diets.map(([n,w,c,l,note,wr,cr,lr])=>`<p><b>${n} · ${note}</b><br>Water = ${w} m³ × 1,000 × ${s.days} = ${num(w*1000*s.days)} L. Daily interval ${wr.join('–')} m³.<br>100-year warming impact = ${c} × ${s.days} = ${num(c*s.days)} kg CO₂e. Daily interval ${cr.join('–')} kg CO₂e.<br>Land use = ${l} × ${s.days} = ${num(l*s.days)} m² in the study’s accounting. Daily interval ${lr.join('–')} m².</p>`).join('')}
  <p>The main daily water gap is 890 − 410 = 480 L. The authors report 210 L in a secondary analysis using different food data. The choice of dataset matters. Differences between rounded group medians are our arithmetic, separate from the paper’s paired simulation results. ${ref('DIET')}</p>`),
  details('Running taps and showers',`<p>${assumptions[2]} ${refs(['ADA','TAP','SHW'])}</p><p>US gallons/min × ${gallon} L/gallon × minutes × events/day × days = delivered liters. Our standard flows are 2.2 for the tap and 2.5 for the shower. The WaterSense limits are 1.5 and 2.0 respectively. Measure your own flow by dividing liters collected by minutes elapsed and then by ${gallon}. ${ref('NIST')}</p>
  <div class="math">${compute({...s,metric:0},2,0).formula}</div><p>Tap off during brushing = zero extra running minutes. Water saved equals tap on minus tap off. Rinsing is outside both scenarios.</p><p>As a separate check, the EPA gives 8 US gallons/day, or 8 × 3.785412 = 30.283296 L/day. Our default is 2.2 × 2 × 2 = 8.8 US gallons/day. The EPA figure is a general example. Our scenario assumes full standard flow for all four minutes. ${ref('SAVE')}</p><div class="math">${compute({...s,metric:0},2,2).formula}</div>`),
- details('What the calculator leaves out',`<p>Daily, monthly and yearly use 1, 30 and 365 identical days. Results are scenarios, not measurements of your behavior or marginal savings from one fewer query. We show up to five significant digits, calculate from unrounded inputs and show up to nine decimals in equations. Ratios divide the stated difference by active AI use. Each chart divides by its own category maximum.</p><p>We exclude implicit AI, personal devices and any separate allocation for infrastructure, training or hardware. Individual source boundaries vary. Carbon is shown as CO₂ equivalent. Household treatment and heating lack local inputs. An unavailable value is never substituted with zero in an estimate.</p><p>Small per-query estimates can coexist with substantial infrastructure demand. Berkeley Lab estimated 66 billion liters of direct US data center water consumption in 2023. The IEA estimated 415 TWh of global data center electricity in 2024. Both include non-AI workloads. Neither number is allocated to your queries. ${refs(['LBNL','IEA'])}</p>`),
- details('How we assess possible bias',`<p>We rank apparent conflicts in tiers. First come public standards and studies with limited apparent commercial stakes, then sources with unresolved incentives. We flag vendors and explicit campaigns separately as directional risks of equal priority. Within each tier entries are alphabetical. These judgments are qualitative. They do not measure truthfulness or intent.</p><p>We consider disclosed funding, employer, product ownership, policy objectives, access to raw data and how boundaries could affect a result. We do not infer bias from the size of an estimate. For diet and home we assess the relevant industry or conservation incentive. Unknown funding stays unknown.</p><p>This report was assembled with OpenAI’s Codex. Its developer is also a source. The default uses OpenAI data. You can compare other studies and inspect the code. No independent peer review of this report has taken place.</p>`)
+ details('What the calculator leaves out',`<p>Daily, monthly and yearly use 1, 30 and 365 identical days. Results are scenarios, not measurements of your behavior or marginal savings from one fewer query. We show results to roughly five significant digits, calculate from unrounded inputs and show up to nine decimals in equations. Ratios divide the stated difference by active AI use. Each chart divides by its own category maximum.</p><p>We exclude implicit AI and personal devices. We count training and any hardware covered by the selected estimates. Individual source boundaries vary. Carbon is shown as CO₂ equivalent. Household treatment and heating lack local inputs. An unavailable value is never substituted with zero in an estimate.</p><p>Small per-query estimates can coexist with substantial infrastructure demand. Berkeley Lab estimated 66 billion liters of direct US data center water consumption in 2023. The IEA estimated 415 TWh of global data center electricity in 2024. Both include non-AI workloads. Neither number is allocated to your queries. ${refs(['LBNL','IEA'])}</p>`),
+ details('How we assess possible bias',`<p>We rank apparent conflicts in tiers. First come public standards and studies with limited apparent commercial stakes, then sources with unresolved incentives. We flag providers, critical environmental coverage and explicit campaigns separately as directional risks of equal priority. Within each tier entries are alphabetical. These judgments are qualitative. They do not measure truthfulness or intent.</p><p>We consider disclosed funding, employer, product ownership, policy objectives, access to raw data and how boundaries could affect a result. We do not infer bias from the size of an estimate. For diet and home we assess the relevant industry or conservation incentive. Unknown funding stays unknown.</p><p>This report was assembled with OpenAI’s Codex. Its developer is also a source. The default combines OpenAI serving data and an Olmo 3 proxy. You can compare other studies and inspect the code. No independent peer review of this report has taken place.</p>`)
  ].join('')
  $$('#methods details').forEach((e,i)=>e.open=!!open[i])
 }
@@ -151,15 +185,16 @@ function showList(append=false){
 }
 function download(kind){
  const records=[0,1,2].flatMap(metric=>rows({...s,metric}))
- const csv=[Object.keys(records[0]),...records.map(r=>Object.values(r))].map(row=>row.map(x=>'"'+String(x??'').replaceAll('"','""')+'"').join(',')).join('\r\n')
- const bundle={asOf:'2026-12-17',inputs:s,defaults,assumptions,records,aiSchema:['scenario','waterComponentsML','gramsCO2e','Wh','source','scope'],factors,dietSchema:['diet','m3','kgCO2e','m2','definition','water95','carbon95','land95'],diets,gallon,ranks,sources,preliminaryAssessments:index.map(screen),indexSchema:['title','year','publisher','DOI','funder','affiliations','firstAuthorFamily','type'],index}
+ const cols=Object.keys(records[0])
+ const csv=[cols,...records.map(r=>cols.map(k=>r[k]))].map(row=>row.map(x=>'"'+String(x??'').replaceAll('"','""')+'"').join(',')).join('\r\n')
+ const bundle={asOf:'2026-12-17',inputs:s,defaults,assumptions,budgetNote,filterNote,lenses,limitations:$('#gaps').textContent,records,sourceComparison:allowed(s.lens).flatMap(model=>[0,1,2].map(metric=>compute({...s,metric,model},0,0))),aiSchema:['scenario','waterComponentsML','gramsCO2e','Wh','source','scope'],factors,dietSchema:['diet','m3','kgCO2e','m2','definition','water95','carbon95','land95'],diets,gallon,ranks,sources,preliminaryAssessments:index.map(screen),indexSchema:['title','year','publisher','DOI','funder','affiliations','firstAuthorFamily','type'],index}
  const link=document.createElement('a')
  link.href=URL.createObjectURL(new Blob([kind==='csv'?csv:JSON.stringify(bundle,null,2)],{type:kind==='csv'?'text/csv;charset=utf-8':'application/json'}))
  link.download='airesourcesreport-'+s.days+'days.'+kind
  link.click();setTimeout(()=>URL.revokeObjectURL(link.href),10000)
 }
 const actions={
- close:()=>box.close(),adjust,reset:()=>{s={...defaults};render()},
+ close:()=>box.close(),adjust,compare,lifecycle,reset:()=>{s={...defaults};render()},
  download:()=>modal('Download data',`<p>Export the current ${s.days}-day scenario. CSV includes all profiles, metrics, formulas and source IDs. Blank values mean unavailable.</p><button class="btn solid" data-action="csv">${icon('download')}Download results (CSV)</button><p>JSON also includes assumptions, defaults, source links, bias assessments and the reading list.</p><button class="btn outlined" data-action="json">${icon('download')}Download full dataset (JSON)</button>`),
  csv:()=>download('csv'),json:()=>download('json'),
  rubric:()=>{const el=$$('#methods details').at(-1);el.open=true;el.scrollIntoView()}
@@ -171,10 +206,16 @@ document.addEventListener('click',e=>{
  if(b.action)actions[b.action]()
  if(b.source)modal('Source disclosure',sourceDetails(sources.find(x=>x.id===b.source)))
  if(b.math)math(...b.math.split(',').map(Number))
- if(b.factor!=null){s.model=+b.factor;render();$('#compare').scrollIntoView()}
+ if(b.factor!=null){box.close();s.model=+b.factor;render();$('#compare').scrollIntoView()}
  if(b.lib!=null){lib=+b.lib;library()}
  for(const key of ['metric','days'])if(b[key]!=null){s[key]=+b[key];render('[data-'+key+'="'+b[key]+'"]')}
 })
+$('#lens').onchange=e=>{
+ s.lens=+e.target.value
+ s.model=allowed(s.lens)[0]
+ s.passiveModel=-1
+ render('#lens')
+}
 $('#cards').onchange=e=>{const key=e.target.dataset.choice;if(key){s[key]=+e.target.value;render('[data-choice="'+key+'"]')}}
 $('#more').onclick=()=>{limit+=10;showList(true)}
 $('.filters').oninput=()=>showList()
@@ -188,10 +229,17 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')menu(false)})
 box.onclick=e=>{const r=box.getBoundingClientRect();if(e.target===box&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))box.close()}
 function activeNav(){
  let current=0
- ;['#compare','#method','#sources'].forEach((id,i)=>{if($(id).getBoundingClientRect().top<=145)current=i+1})
+ ;['#compare','#method','#sources','#limits'].forEach((id,i)=>{if($(id).getBoundingClientRect().top<=145)current=i+1})
  $$('#nav a').forEach((el,i)=>el.classList.toggle('current',i===current))
 }
 window.addEventListener('scroll',activeNav,{passive:true})
 $$('[data-icon]').forEach(el=>el.outerHTML=icon(el.dataset.icon))
+$('#gaps').innerHTML=`
+ <article><h3>Training data and hardware</h3><p>Olmo 3 reports synthetic data generation and estimates hardware for development. The other studies provide less detail. We could not isolate all data collection, cleaning, storage, annotation, failed runs, retraining, chip production, construction, transport or disposal. Serving hardware, network traffic and end-user devices are incompletely covered.</p></article>
+ <article><h3>How many queries share training?</h3><p>Providers have not disclosed final lifetime usage for these scenarios. Ten billion is an adjustable assumption. Equal shares ignore query complexity and model routing. The default pairs two different model families. The results are illustrative allocations, not measured personal footprints or guaranteed savings.</p></article>
+ <article><h3>Source filters and funding</h3><p>A publication’s stance is an editorial assessment. A critical article may cite a vendor, and universities can receive industry funding. We cannot establish every grant or motive. Changing groups changes model vintage, workload, geography and coverage together, so differences cannot be attributed to bias alone.</p></article>
+ <article><h3>Water and carbon boundaries</h3><p>Cooling losses, power generation, food production and delivered tap water are distinct. We lack local return flows, seasonal scarcity, actual grid mix and home heating data. Market-based carbon, grid estimates and whole-diet footprints have different boundaries. Cross-category ratios compare quantities, not equivalent harm.</p></article>
+ <article><h3>Individual behavior</h3><p>UK diet groups approximate frequency using average grams. Regional supply chains, calories and waste vary. US fixture ratings may overstate flow. Query counts are examples. Passive AI in search, recommendations and other products is excluded even for the no-AI scenario.</p></article>
+ <article><h3>Research coverage</h3><p>This is an English-led web search and Crossref title screen through December 17, 2026. Non-indexed, proprietary, paywalled or newer work may be absent. Further reading is metadata only. We cannot independently verify provider logs or turn these scenarios into statistical confidence intervals.</p></article>`
 render();library();activeNav()
 fetch('index-data.json').then(r=>r.json()).then(data=>{index=data;$('.libraryTabs button:last-child').textContent='Further reading ('+index.length+')';if(lib)showList()}).catch(()=>{$('.libraryTabs button:last-child').textContent='Reading list unavailable'})

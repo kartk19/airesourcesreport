@@ -164,3 +164,21 @@ h1{font-size:10.25vw;margin:14px 0 12px}.hero p{font-size:16px;max-width:21em}.t
 }
 @media(max-width:370px){.metrics button{font-size:12px}.metrics svg{display:none}.brand{font-size:16px}.bar{gap:8px}.linehead{flex-wrap:wrap}}
 @media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}*{transition:none!important}}
+.scopebar{display:flex;align-items:center;gap:22px;border-bottom:1px solid var(--line);padding:11px 36px;background:#f8fbff;font-size:14px;font-weight:600}
+.scopebar label{display:flex;align-items:center;gap:12px}
+#lens{padding:6px 32px 6px 12px;font-size:14px;min-height:36px;border-radius:7px;max-width:210px}
+#lifecycle{margin-left:auto;color:var(--muted);font-weight:500;order:1}
+.scopebar [data-action=adjust]{order:2}
+#cards{padding-top:23px;padding-bottom:24px}
+.art{height:96px;width:96px}
+.category h3{margin-bottom:11px}
+#gaps{display:grid;grid-template-columns:1fr 1fr;gap:32px 60px}
+#gaps h3{letter-spacing:-.03em;margin-bottom:8px}#gaps p{color:var(--muted)}
+#content summary{font-size:17px}
+#content .ref{margin:0 6px}
+nav{margin-right:1%;gap:clamp(16px,2.1vw,38px)}
+@media(max-width:1100px){nav a{font-size:14px}.scopebar{padding:10px 24px;gap:14px}.scopebar .sub{font-size:13px}}
+@media(max-width:920px){nav{gap:0}.scopebar{gap:10px;justify-content:space-between;flex-wrap:wrap}.scopebar label{font-size:13px;gap:6px}#lifecycle{font-size:12px}.scopebar .sub{gap:4px}}
+@media(max-width:800px){#lifecycle{order:3;margin:0 auto;width:100%}#gaps{grid-template-columns:1fr;gap:20px}}
+@media(max-width:680px){#cards{padding:0 18px}.scopebar{padding:11px 14px;gap:9px}.scopebar label{font-size:0;gap:0}#lens{font-size:13px;padding:5px 24px 5px 8px;max-width:44vw;background-position:right 5px center}.scopebar [data-action=adjust]{font-size:12px}.sheetbottom .btn{grid-row:auto}.art{width:min(25vw,110px);height:min(25vw,110px)}}
+@media(min-width:1101px) and (max-height:920px){.hero{height:clamp(365px,29vw,420px)}.hero .wrap{padding-top:3.4vw}h1{font-size:min(6vw,86px)}.hero p{font-size:19px}.toolbar{height:73px}}

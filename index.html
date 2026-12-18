@@ -16,7 +16,7 @@
 <header><div class="wrap bar">
 <a class="skip" href="#compare">Skip to calculator</a>
 <a class="brand" href="#top"><img src="mark.svg" width="36" height="36" alt="">AI Resources Report</a>
-<nav id="nav"><a href="#top" class="current">Overview</a><a href="#compare">Compare</a><a href="#method">Methodology</a><a href="#sources">Sources</a></nav>
+<nav id="nav"><a href="#top" class="current">Overview</a><a href="#compare">Compare</a><a href="#method">Methodology</a><a href="#sources">Sources</a><a href="#limits">Limitations</a></nav>
 <button class="btn outlined" data-action="download"><i data-icon="download"></i>Download data</button>
 <button id="menu" aria-label="Toggle navigation" aria-expanded="false" aria-controls="nav"><i data-icon="menu"></i></button>
 </div></header>
@@ -32,8 +32,9 @@
 <div class="toolbar">
 <div class="metrics" role="group" aria-label="Impact metric"></div>
 <div class="period" role="group" aria-label="Time period"></div></div>
+<div class="scopebar"><label>AI source filter <select id="lens" aria-label="AI source filter"></select></label><button class="sub" data-action="adjust"><i data-icon="sliders-horizontal"></i>Adjust inputs</button><button class="sub" data-action="lifecycle" id="lifecycle"></button></div>
 <div id="cards"></div>
-<div class="sheetbottom"><div id="boundary"></div><button class="btn outlined" data-action="adjust"><i data-icon="sliders-horizontal"></i>Adjust inputs</button></div>
+<div class="sheetbottom"><div id="boundary"></div><button class="btn outlined" data-action="compare">Compare sources</button></div>
 </section>
 <noscript>Enable JavaScript to calculate results and view the source library.</noscript>
 <section class="block" id="scenarios">
@@ -55,6 +56,11 @@
 <select id="topic" aria-label="Filter by topic"></select><select id="alignment" aria-label="Filter by alignment"></select></div>
 <p id="resultcount" role="status"></p><div id="results"></div>
 <button class="btn outlined" id="more">Show more sources</button>
+</section>
+<section class="block" id="limits">
+<div class="kicker">Limitations</div><h2>What we can’t measure</h2>
+<p>These figures are estimates of a share of resource use. A complete accounting of any one AI service from data collection through disposal remains unavailable.</p>
+<div id="gaps"></div>
 </section></div></main>
 <footer><div class="wrap"><a class="brand" href="#top"><img src="mark.svg" width="32" height="32" alt="">AI Resources Report</a><a href="https://github.com/kartk19/airesourcesreport">View on GitHub <i data-icon="arrow-up-right"></i></a><a href="#top">Back to top <i data-icon="arrow-up"></i></a></div></footer>
 <dialog aria-labelledby="modalHeading"><div class="modalhead"><h2 id="modalHeading"></h2><button aria-label="Close dialog" data-action="close"><i data-icon="x"></i></button></div><div id="content"></div></dialog>

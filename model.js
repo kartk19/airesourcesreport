@@ -9,13 +9,19 @@ export const factors = [
   ['GPT-3 · Arizona',[6.52,23.406],null,4.72,'LI','Same historical request with Arizona cooling, electricity and facility assumptions.'],
   ['GPT-3 · Texas',[1,6.59],null,5.12,'LI','Same historical request with Texas cooling, electricity and facility assumptions.'],
   ['Le Chat · 400 tokens',[45],1.14,null,'MIS','Mistral’s marginal inference figure for a 400-token response excludes the user device. The public summary gives no directly comparable cooling split or Wh.'],
+  ['Earth.Org · 20 questions',[500/20],2.9*552/1287,2.9,'EARTH','Historical ChatGPT scenario. 500 mL ÷ 20 questions. Electricity and carbon are modeled from separate Earth.Org reports, not a measured query.'],
+  ['Earth.Org · 50 questions',[500/50],2.9*552/1287,2.9,'EARTH','Historical ChatGPT scenario. 500 mL ÷ 50 questions. Electricity and carbon are modeled from separate Earth.Org reports, not a measured query.']
 ]
+export const lenses=['All sources','AI-favorable only','Neutral only','AI-critical only']
+export const tier=i=>i>=9?3:i>=5&&i<=7?2:1
+export const allowed=lens=>factors.map((_,i)=>i).filter(i=>!lens||tier(i)===lens)
+export const choose=(s,i)=>i===1&&s.passiveModel>=0?s.passiveModel:s.model
 export const diets = [
   ['Daily meat',0.89,10.24,16.78,'High meat intake, at least 100 g/day',[0.63,2.04],[7.04,15.95],[10.31,60.84]],
   ['Rare meat',0.71,5.37,8.31,'Low meat intake, under 50 g/day among meat eaters',[0.48,1.70],[4.26,6.99],[5.91,12.95]],
   ['Plant-based',0.41,2.47,4.37,'Vegan diet, no animal products',[0.26,0.77],[2.09,3.36],[3.59,5.90]]
 ]
-export const defaults={days:1,metric:0,ai:0,diet:0,home:0,active:100,passive:5,model:0,flow:2.2,minutes:2,times:2,shower:2.5,extra:1}
+export const defaults={days:1,metric:0,ai:0,diet:0,home:0,active:100,passive:5,model:0,lens:0,passiveModel:-1,billions:10,flow:2.2,minutes:2,times:2,shower:2.5,extra:1}
 export const gallon=3.785412
 export const units=['L','kg CO₂e','kWh']
 export const names=['Water use','Carbon emissions','Electricity']
@@ -23,29 +29,69 @@ export const labels=[['Active user','Passive user','No AI'],diets.map(d=>d[0]),[
 export const categories=['AI usage','Diet','Household water']
 export const num=n=>n==null?'Unavailable':n.toLocaleString('en-US',{maximumFractionDigits:9})
 export function compute(s,group,i){
- const {days:d,metric:m,model,flow,minutes,times,shower,extra}=s
+ const {days:d,metric:m,flow,minutes,times,shower,extra}=s
+ const period=d===1?'1 day':d+' days'
+ const model=choose(s,i)
  const [name,water,carbon,power,ref,scope]=factors[model]
  const unit=units[m]
  const base={group,i,unit,label:labels[group][i],category:categories[group],days:d,metric:names[m]}
  if(group===0){
-  const count=[s.active,s.passive,0][i],rate=[water.reduce((a,b)=>a+b),carbon,power][m]
+  const count=[s.active,s.passive,0][i],N=s.billions*1e9
+  const pue=[1.17,1.18,1.28][model-5]
+  const watts=power
+  const carbonRate=ref==='LI'?power*770.9*0.4535924/1000:carbon
+  const rate=[water.reduce((a,b)=>a+b),carbonRate,watts][m]
   const raw=['mL','g CO₂e','Wh'][m]
-  const details=m===0&&water.length>1?num(water[0])+' mL cooling + '+num(water[1])+' mL electricity = '+num(rate)+' mL/query. ':m===2&&ref==='LI'?'4 Wh server energy × '+[1.17,1.18,1.28][model-5]+' facility multiplier = '+num(rate)+' Wh/query. ':''
-  const value=count===0?0:rate==null?null:count*rate*d/1000
-  return {...base,value,refs:[ref],note:num(count)+' queries/day',method:name,scope:details+scope,
-    formula:count===0?'0 intentional queries × '+d+' days = 0 '+unit+'. Background AI in other products is outside the estimate.':rate==null?'The selected source does not report this metric. Choose another AI estimate.':
-    num(count)+' queries/day × '+d+' days × '+num(rate)+' '+raw+'/query ÷ 1,000 = '+num(value)+' '+unit}
+  const parts=[ref]
+  let notes=scope,training,stages,limits
+  if(m===0&&water.length>1)notes+=' '+num(water[0])+' mL cooling + '+num(water[1])+' mL power = '+num(rate)+' mL/query.'
+  if(ref==='LI'){
+    const kwh=1287000*pue,liters=[5439000,9629000,2442000][model-5]
+    training=[liters,kwh*770.9*0.4535924/1000,kwh][m]
+    stages=['Table 1 training water includes cooling and power generation.','Training electricity × US grid rate.','1,287 MWh × 1,000 × '+pue+' facility multiplier.'][m]
+    if(m!==0)notes+=' Serving = 4 Wh × '+pue+'. Training = 1,287,000 kWh × '+pue+'.'
+    if(m===1){
+      parts.push('EPA','NIST')
+      notes+=' We apply 770.9 lb CO₂e/MWh × 0.4535924 kg/lb ÷ 1,000 = '+num(770.9*0.4535924/1000)+' kg/kWh (numerically g/Wh) to both stages. This is a national proxy, not a site measurement.'
+    }
+    limits='Historical GPT-3 proxy. No separate amounts for data preparation, experiments, fine-tuning or hardware. Project funding unverified.'
+  }else if(ref==='EARTH'){
+    training=[700000,552000,1287000][m]
+    stages=['Training cooling only. Training electricity water is missing.','552 tonnes CO₂e × 1,000 kg/tonne.','1,287 MWh × 1,000 kWh/MWh.'][m]
+    if(m!==0){
+      parts.splice(0,1,'GRID','TRAIN')
+      if(m===1)notes+=' We reuse the historical training intensity as an inference proxy. 552 t CO₂e ÷ 1,287 MWh × 2.9 Wh = '+num(rate)+' g CO₂e/query. The original source of GRID’s carbon figure is vendor-linked (PATTERSON).'
+    }
+    limits='Only critical publications supply the figures. Their underlying estimates come from other researchers. No separate data preparation, hardware, development or fine-tuning figures.'
+  }else if(ref==='MIS'&&m===2){
+    return {...base,value:count?null:0,refs:parts,note:num(count)+' queries/day',method:name,scope,formula:count?'Mistral does not report comparable training or serving electricity. Choose another source.':'0 deliberate queries = 0 kWh allocated.',serving:count?null:0,allocated:count?null:0,training:null,lifetimeQueries:N,stages:'Training electricity is unavailable.',limits:'The public summary gives water and emissions only for these metrics.',alignment:lenses[tier(model)]}
+  }else if(ref==='MIS'){
+    training=[281000000,20400000][m]
+    stages=m===0?'281,000 m³ × 1,000 L/m³.':'20.4 kt CO₂e × 1,000,000 kg/kt.'
+    limits='We treat Mistral’s reported Large 2 training footprint as fixed and Le Chat as marginal. The 18-month summary includes upstream effects but does not fully separate data and development stages. The exact model mix and possible overlap are unknown.'
+  }else{
+    parts.push('OLMO')
+    training=[15887000,4251000,12300000][m]
+    stages=['(2,512 final training + 10,714 development + 2,621 synthetic training data + 40 hardware) kL × 1,000 L/kL.','(647 final training + 2,757 development + 675 synthetic training data + 172 hardware) tonnes × 1,000 kg/tonne.','12.3 GWh × 1,000,000 kWh/GWh. Includes final training, experiments and synthetic training data. Manufacturing electricity is missing.'][m]
+    limits='Cross-model scenario. Olmo 3 family development stands in for undisclosed provider stages. It is not a measurement of '+name+'.'
+  }
+  const serving=count===0?0:rate==null?null:count*rate*d/1000
+  const allocated=count*d*training/N
+  const value=serving==null?null:serving+allocated
+  const formula=count===0?'0 intentional queries × '+period+' = 0 '+unit+'. No share of training is allocated.':serving==null?'No serving value available. The upstream share alone is '+num(allocated)+' '+unit+'. Choose another source for a combined result.':
+    num(count)+' queries/day × '+period+' × '+num(rate)+' '+raw+'/query ÷ 1,000 = '+num(serving)+' '+unit+' serving. '+num(training)+' '+unit+' ÷ '+num(N)+' lifetime queries × '+num(count*d)+' queries = '+num(allocated)+' '+unit+' upstream. Combined ≈ '+num(value)+' '+unit+'.'
+  return {...base,value,refs:parts,note:num(count)+' queries/day',method:name,scope:notes,formula,serving,allocated,training,lifetimeQueries:N,stages,limits,alignment:lenses[tier(model)]}
  }
  if(group===1){
   const a=diets[i], k=m===0?1000:1, value=m===2?null:a[m+1]*k*d
   return {...base,value,refs:['DIET'],note:['100 g or more per day','Under 50 g per day','Vegan diet'][i],method:'EPIC-Oxford · '+(m===1?'Table 3':'Table 4'),
    scope:a[4]+'. The group label approximates frequency using average mass. Estimates cover the whole diet at 2,000 kcal/day, standardized by age and gender.'+(m===2?'':' The published 95% uncertainty interval scales to '+a[m+5].map(x=>num(x*k*d)).join('–')+' '+unit+' over this period.'),
-   formula:m===2?'Electricity is not reported separately.':num(a[m+1])+(m===0?' m³/day × 1,000 L/m³':' kg CO₂e/day')+' × '+d+' days = '+num(value)+' '+unit}
+   formula:m===2?'Electricity is not reported separately.':num(a[m+1])+(m===0?' m³/day × 1,000 L/m³':' kg CO₂e/day')+' × '+period+' = '+num(value)+' '+unit}
  }
  const bath=i===2, f=bath?shower:flow,t=bath?extra:i===1?0:minutes,n=bath?1:times
  const value=m===0?f*gallon*t*n*d:null
  return {...base,value,refs:bath?['SHW','NIST']:['TAP','ADA','NIST'],note:bath?num(t)+' extra min/day':num(t)+' min × '+n+' brushes/day',method:bath?'Extra shower flow':'Avoidable brushing flow',
  scope:'Delivered water at the fixture. '+(bath?'One shower per day. Only the extra time counts.':'Wetting the brush and rinsing are assumed identical in both cases and cancel out. Turning off the tap saves the entire running-flow difference.')+' A measured flow can replace the US reference rate.',
- formula:m!==0?'Local treatment, heating and pumping data are missing.':num(f)+' US gal/min × '+gallon+' L/gal × '+t+' min × '+n+'/day × '+d+' days = '+num(value)+' L'}
+ formula:m!==0?'Local treatment, heating and pumping data are missing.':num(f)+' US gal/min × '+gallon+' L/gal × '+t+' min × '+n+'/day × '+period+' = '+num(value)+' L'}
 }
 export function rows(s){return labels.flatMap((list,g)=>list.map((_,i)=>compute(s,g,i)))}
