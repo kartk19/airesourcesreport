@@ -1,3 +1,4 @@
+import {createChart,chartDefaults} from './charts.js'
 import {lenses,tier,allowed,choose,factors,diets,defaults,labels,categories,names,compute,rows,num,gallon} from './model.js'
 import {sources,ranks} from './sources.js'
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)]
@@ -46,7 +47,7 @@ function adjust(){
  <p class="mini" id="explain"></p>
  <label for="passiveFactor">Passive user estimate</label><select name="passiveModel" id="passiveFactor"><option value="-1">Same as active user</option>${modelOptions(s.passiveModel)}</select>
  <p class="mini" id="passiveExplain"></p>
- ${field('active','Active queries per day',1,100000)}${field('passive','Passive queries per day',1,100000)}
+ ${field('active','Active queries per day',0,100000)}${field('passive','Passive queries per day',0,100000)}
  <p class="mini">The 100 and 5 presets are examples. Use matching estimates to isolate frequency. Choose separate ones to model different tasks. No AI stays at zero.</p>
  <h3>Training and development</h3>
  ${field('billions','Lifetime queries (billions)',0.001,100000,.001)}<p class="mini">${budgetNote} Apply this assumption to each selected model or family, including passive use.</p>
@@ -80,7 +81,21 @@ const assumptions=[
  'Daily and rare are shorthand for high and low average meat intake. The study did not group people by eating days. Plant-based here means vegan. These describe groups, not the effect of replacing one meal.',
  'Flow stays constant. Two minutes twice daily is a brushing recommendation. Leaving the tap on for that entire time is our scenario. We assume one extra shower minute a day by default. All fixture inputs can be changed.'
 ]
-function render(focus){
+const chart=createChart($('#chart'),{
+ onCount(key,n){s[key]=n;render()},
+ onLens(lens){changeLens(lens);render()},
+ onOpen(r,c){
+  const sections=[r.start,r.end].filter(Boolean)
+  const ids=[...new Set(sections.flatMap(x=>x.refs))]
+  modal(r.label,`<h3>${r.end.metric} · ${c.days} day${c.days===1?'':'s'}</h3>
+   ${r.start&&r.value!=null?`<div class="math">${num(r.end.value)} − ${num(r.start.value)} = ${num(r.value)} ${r.unit}</div>`:''}
+   ${sections.map((x,i)=>`<h3>${r.start?(i?'End · ':'Start · '):''}${x.method}</h3><div class="math">${x.formula}</div><p>${x.scope}</p>`).join('')}
+   ${sections.filter((x,i,a)=>x.group===0&&a.findIndex(y=>y.method===x.method)===i).map(lifeInfo).join('')}
+   <p>${assumptions[r.end.group]}</p>
+   <h3>Evidence and potential bias</h3>${ids.map(id=>sourceDetails(sources.find(x=>x.id===id))).join('')}`)
+ }
+})
+function render(focus,chartOptions){
  const m=s.metric,d=s.days
  $('#lens').innerHTML=options(lenses,s.lens)
  $('#lifecycle').innerHTML=icon('info')+'Training included · '+num(s.billions)+'B queries'
@@ -98,11 +113,7 @@ function render(focus){
  }).join('')
  const ai=compute(s,0,m===2?0:s.ai)
  $('#boundary').innerHTML=icon('info')+`<span>${['AI water consumption, food production water use and household tap flow measure different things. Compare volumes only.','AI lifecycle estimates and whole-diet footprints cover different stages. Household emissions depend on local water treatment and heating.','Electricity includes model development or training and serving. The diet and household sources give no comparable electricity figures.'][m]} Lifecycle subtotal · ${ai.method}. ${ai.refs.includes('OLMO')?'Olmo 3 training proxy, including synthetic data.':'Some data preparation stages are unknown.'} ${refs(ai.refs)}</span>`
- $('#chartintro').textContent=names[m]+' per person over '+d+(d===1?' day':' days')+'. Each category uses its own linear scale. Select a row to check its calculation.'
- $('#chart').innerHTML=groups.map(g=>{
- const list=labels[g].map((_,i)=>compute(s,g,i)),max=Math.max(...list.map(r=>r.value||0))
- return `<div class="chartgroup g${g}"><h3>${categories[g]}</h3>${list.map(r=>`<button class="row" data-math="${g},${r.i}"><span>${r.label}</span><span class="track"><span style="width:${max?100*r.value/max:0}%"></span></span><strong>${display(r)}</strong>${icon('chevron-down')}</button>`).join('')}</div>`
- }).join('')
+ chart.update(s,chartOptions)
  findings();methods()
  if(focus)$(focus)?.focus({preventScroll:true})
 }
@@ -111,7 +122,7 @@ function findings(){
  const unit=compute(s,0,0).unit
  const result=(title,body)=>'<p><b>'+title+'</b>'+body+'</p>'
  const ratio=(n)=>a>0?' That’s '+fmt(n/a)+' times the '+(s.metric?'emissions':'volume')+' of the active AI scenario.':''
- $('#findings').innerHTML=result('Active and passive AI',a==null||b==null?'Choose a different source under Adjust inputs to see this metric.':fmt(a)+' − '+fmt(b)+' = '+fmt(a-b)+' '+unit+' difference over the selected period. '+refs([...new Set([0,1].flatMap(i=>compute(s,0,i).refs))]))+
+ $('#findings').innerHTML=result('Active and passive AI',a==null||b==null?'Choose a different source under Adjust inputs to see this metric.':fmt(a)+' − '+fmt(b)+' = '+fmt(a-b)+' '+unit+' difference over ' + s.days + (s.days===1?' day.':' days.')+' '+refs([...new Set([0,1].flatMap(i=>compute(s,0,i).refs))]))+
  (s.metric!==2?result('Daily meat and plant-based diets',fmt(y)+' − '+fmt(z)+' = '+fmt(y-z)+' '+unit+' difference between study groups.'+ratio(y-z)+' '+ref('DIET')):'')+
  (s.metric===0?result('Turning off the tap',fmt(t)+' − 0 = '+fmt(t)+' L of delivered water saved.'+ratio(t)+' '+refs(['TAP','ADA'])):'')
 }
@@ -135,7 +146,7 @@ function methods(){
  <p>The main daily water gap is 890 − 410 = 480 L. The authors report 210 L in a secondary analysis using different food data. The choice of dataset matters. Differences between rounded group medians are our arithmetic, separate from the paper’s paired simulation results. ${ref('DIET')}</p>`),
  details('Running taps and showers',`<p>${assumptions[2]} ${refs(['ADA','TAP','SHW'])}</p><p>US gallons/min × ${gallon} L/gallon × minutes × events/day × days = delivered liters. Our standard flows are 2.2 for the tap and 2.5 for the shower. The WaterSense limits are 1.5 and 2.0 respectively. Measure your own flow by dividing liters collected by minutes elapsed and then by ${gallon}. ${ref('NIST')}</p>
  <div class="math">${compute({...s,metric:0},2,0).formula}</div><p>Tap off during brushing = zero extra running minutes. Water saved equals tap on minus tap off. Rinsing is outside both scenarios.</p><p>As a separate check, the EPA gives 8 US gallons/day, or 8 × 3.785412 = 30.283296 L/day. Our default is 2.2 × 2 × 2 = 8.8 US gallons/day. The EPA figure is a general example. Our scenario assumes full standard flow for all four minutes. ${ref('SAVE')}</p><div class="math">${compute({...s,metric:0},2,2).formula}</div>`),
- details('What the calculator leaves out',`<p>Daily, monthly and yearly use 1, 30 and 365 identical days. Results are scenarios, not measurements of your behavior or marginal savings from one fewer query. We show results to roughly five significant digits, calculate from unrounded inputs and show up to nine decimals in equations. Ratios divide the stated difference by active AI use. Each chart divides by its own category maximum.</p><p>We exclude implicit AI and personal devices. We count training and any hardware covered by the selected estimates. Individual source boundaries vary. Carbon is shown as CO₂ equivalent. Household treatment and heating lack local inputs. An unavailable value is never substituted with zero in an estimate.</p><p>Small per-query estimates can coexist with substantial infrastructure demand. Berkeley Lab estimated 66 billion liters of direct US data center water consumption in 2023. The IEA estimated 415 TWh of global data center electricity in 2024. Both include non-AI workloads. Neither number is allocated to your queries. ${refs(['LBNL','IEA'])}</p>`),
+ details('What the calculator leaves out',`<p>Daily, monthly and yearly use 1, 30 and 365 identical days. Results are scenarios, not measurements of your behavior or marginal savings from one fewer query. We show results to roughly five significant digits, calculate from unrounded inputs and show up to nine decimals in equations. The notes below the chart compare differences with active AI totals. The interactive chart uses a single axis across categories. Change = ending estimate minus starting estimate. Bars show absolute sizes with signed values. The magnitude ratio divides the absolute diet difference by the absolute AI difference. In Totals it divides the selected diet by active AI use. Log widths use log₁₀ of the magnitude relative to the displayed tick range. The summary uses the first active AI estimate. Additional AI rows use a fixed source for both query counts. All sources shows your chosen estimate plus one example from each remaining tier. The chart starts at a year and has its own period and metric controls.</p><p>We exclude implicit AI and personal devices. We count training and any hardware covered by the selected estimates. Individual source boundaries vary. Carbon is shown as CO₂ equivalent. Household treatment and heating lack local inputs. An unavailable value is never substituted with zero in an estimate.</p><p>Small per-query estimates can coexist with substantial infrastructure demand. Berkeley Lab estimated 66 billion liters of direct US data center water consumption in 2023. The IEA estimated 415 TWh of global data center electricity in 2024. Both include non-AI workloads. Neither number is allocated to your queries. ${refs(['LBNL','IEA'])}</p>`),
  details('How we assess possible bias',`<p>We rank apparent conflicts in tiers. First come public standards and studies with limited apparent commercial stakes, then sources with unresolved incentives. We flag providers, critical environmental coverage and explicit campaigns separately as directional risks of equal priority. Within each tier entries are alphabetical. These judgments are qualitative. They do not measure truthfulness or intent.</p><p>We consider disclosed funding, employer, product ownership, policy objectives, access to raw data and how boundaries could affect a result. We do not infer bias from the size of an estimate. For diet and home we assess the relevant industry or conservation incentive. Unknown funding stays unknown.</p><p>This report was assembled with OpenAI’s Codex. Its developer is also a source. The default combines OpenAI serving data and an Olmo 3 proxy. You can compare other studies and inspect the code. No independent peer review of this report has taken place.</p>`)
  ].join('')
  $$('#methods details').forEach((e,i)=>e.open=!!open[i])
@@ -184,18 +195,25 @@ function showList(append=false){
  $('#more').hidden=data.length<=limit
 }
 function download(kind){
+ const view=chart.snapshot()
  const records=[0,1,2].flatMap(metric=>rows({...s,metric}))
+ for(const {label,start,end,value,unit} of view.bars){
+   const parts=[start,end].filter(Boolean)
+   records.push({...end,label,category:'Chart · '+(start?'change':'total'),value,
+    formula:parts.map(x=>x.formula).join(' / ')+(start&&value!=null?' End − start = '+num(value)+' '+unit:''),
+    refs:[...new Set(parts.flatMap(x=>x.refs))],serving:null,allocated:null,training:null})
+ }
  const cols=Object.keys(records[0])
  const csv=[cols,...records.map(r=>cols.map(k=>r[k]))].map(row=>row.map(x=>'"'+String(x??'').replaceAll('"','""')+'"').join(',')).join('\r\n')
- const bundle={asOf:'2026-12-17',inputs:s,defaults,assumptions,budgetNote,filterNote,lenses,limitations:$('#gaps').textContent,records,sourceComparison:allowed(s.lens).flatMap(model=>[0,1,2].map(metric=>compute({...s,metric,model},0,0))),aiSchema:['scenario','waterComponentsML','gramsCO2e','Wh','source','scope'],factors,dietSchema:['diet','m3','kgCO2e','m2','definition','water95','carbon95','land95'],diets,gallon,ranks,sources,preliminaryAssessments:index.map(screen),indexSchema:['title','year','publisher','DOI','funder','affiliations','firstAuthorFamily','type'],index}
+ const bundle={asOf:'2026-12-17',inputs:s,chart:view,defaults,assumptions,budgetNote,filterNote,lenses,limitations:$('#gaps').textContent,records,sourceComparison:allowed(s.lens).flatMap(model=>[0,1,2].map(metric=>compute({...s,metric,model},0,0))),aiSchema:['scenario','waterComponentsML','gramsCO2e','Wh','source','scope'],factors,dietSchema:['diet','m3','kgCO2e','m2','definition','water95','carbon95','land95'],diets,gallon,ranks,sources,preliminaryAssessments:index.map(screen),indexSchema:['title','year','publisher','DOI','funder','affiliations','firstAuthorFamily','type'],index}
  const link=document.createElement('a')
  link.href=URL.createObjectURL(new Blob([kind==='csv'?csv:JSON.stringify(bundle,null,2)],{type:kind==='csv'?'text/csv;charset=utf-8':'application/json'}))
  link.download='airesourcesreport-'+s.days+'days.'+kind
  link.click();setTimeout(()=>URL.revokeObjectURL(link.href),10000)
 }
 const actions={
- close:()=>box.close(),adjust,compare,lifecycle,reset:()=>{s={...defaults};render()},
- download:()=>modal('Download data',`<p>Export the current ${s.days}-day scenario. CSV includes all profiles, metrics, formulas and source IDs. Blank values mean unavailable.</p><button class="btn solid" data-action="csv">${icon('download')}Download results (CSV)</button><p>JSON also includes assumptions, defaults, source links, bias assessments and the reading list.</p><button class="btn outlined" data-action="json">${icon('download')}Download full dataset (JSON)</button>`),
+ close:()=>box.close(),adjust,compare,lifecycle,reset:()=>{s={...defaults};render(null,chartDefaults)},
+ download:()=>modal('Download data',`<p>Export the current ${s.days}-day scenario and the chart’s ${chart.snapshot().options.days}-day comparison. CSV includes all profiles, metrics, formulas and source IDs. Blank values mean unavailable.</p><button class="btn solid" data-action="csv">${icon('download')}Download results (CSV)</button><p>JSON also includes assumptions, defaults, source links, bias assessments and the reading list.</p><button class="btn outlined" data-action="json">${icon('download')}Download full dataset (JSON)</button>`),
  csv:()=>download('csv'),json:()=>download('json'),
  rubric:()=>{const el=$$('#methods details').at(-1);el.open=true;el.scrollIntoView()}
 }
@@ -208,14 +226,14 @@ document.addEventListener('click',e=>{
  if(b.math)math(...b.math.split(',').map(Number))
  if(b.factor!=null){box.close();s.model=+b.factor;render();$('#compare').scrollIntoView()}
  if(b.lib!=null){lib=+b.lib;library()}
- for(const key of ['metric','days'])if(b[key]!=null){s[key]=+b[key];render('[data-'+key+'="'+b[key]+'"]')}
+ for(const key of ['metric','days'])if(b[key]!=null){s[key]=+b[key];render('[data-'+key+'="'+b[key]+'"]',{[key]:s[key]})}
 })
-$('#lens').onchange=e=>{
- s.lens=+e.target.value
+function changeLens(lens){
+ s.lens=lens
  s.model=allowed(s.lens)[0]
  s.passiveModel=-1
- render('#lens')
 }
+$('#lens').onchange=e=>{changeLens(+e.target.value);render('#lens')}
 $('#cards').onchange=e=>{const key=e.target.dataset.choice;if(key){s[key]=+e.target.value;render('[data-choice="'+key+'"]')}}
 $('#more').onclick=()=>{limit+=10;showList(true)}
 $('.filters').oninput=()=>showList()
@@ -229,7 +247,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')menu(false)})
 box.onclick=e=>{const r=box.getBoundingClientRect();if(e.target===box&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))box.close()}
 function activeNav(){
  let current=0
- ;['#compare','#method','#sources','#limits'].forEach((id,i)=>{if($(id).getBoundingClientRect().top<=145)current=i+1})
+ ;['#compare','#scenarios','#method','#sources','#limits'].forEach((id,i)=>{if($(id).getBoundingClientRect().top<=145)current=i+1})
  $$('#nav a').forEach((el,i)=>el.classList.toggle('current',i===current))
 }
 window.addEventListener('scroll',activeNav,{passive:true})

@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#ffffff"><link rel="icon" href="mark.svg">
 <link rel="preload" href="lake.webp" as="image"><link rel="preload" href="source-serif-4-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin>
 <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
-<link rel="stylesheet" href="assets/motion/motion.css"><link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="assets/motion/motion.css"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="charts.css">
 <script type="module" src="assets/motion/motion.js"></script><script type="module" src="assets/moments/moments.js"></script>
 <script type="module" src="app.js"></script>
 </head>
@@ -16,7 +16,7 @@
 <header><div class="wrap bar">
 <a class="skip" href="#compare">Skip to calculator</a>
 <a class="brand" href="#top"><img src="mark.svg" width="36" height="36" alt="">AI Resources Report</a>
-<nav id="nav"><a href="#top" class="current">Overview</a><a href="#compare">Compare</a><a href="#method">Methodology</a><a href="#sources">Sources</a><a href="#limits">Limitations</a></nav>
+<nav id="nav"><a href="#top" class="current">Overview</a><a href="#compare">Compare</a><a href="#scenarios">Charts</a><a href="#method">Methodology</a><a href="#sources">Sources</a><a href="#limits">Limitations</a></nav>
 <button class="btn outlined" data-action="download"><i data-icon="download"></i>Download data</button>
 <button id="menu" aria-label="Toggle navigation" aria-expanded="false" aria-controls="nav"><i data-icon="menu"></i></button>
 </div></header>
@@ -38,9 +38,9 @@
 </section>
 <noscript>Enable JavaScript to calculate results and view the source library.</noscript>
 <section class="block" id="scenarios">
-<div class="linehead"><h2>All scenarios</h2><button class="sub" data-action="reset"><i data-icon="rotate-ccw"></i>Reset defaults</button></div>
-<p id="chartintro"></p><div id="chart"></div>
-<div id="findings"></div>
+<div class="linehead"><h2>Compare footprints</h2><button class="sub" data-action="reset"><i data-icon="rotate-ccw"></i>Reset defaults</button></div>
+<p id="chartintro">Compare totals or see how much changes when you switch diets or use AI more often.</p><div id="chart" class="impact"></div>
+<details><summary>Calculator differences by category</summary><div id="findings"></div></details>
 </section>
 <section class="block" id="method">
 <div class="kicker">Methodology</div><h2>Behind the numbers</h2>

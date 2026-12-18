@@ -60,3 +60,28 @@ test('Filtered calculator uses only eligible AI inputs across every metric',()=>
   }
  }
 })
+import {makeScale,compareRows,chartDefaults} from '../public/charts.js'
+test('Annual changes use identical days and signed differences across categories',()=>{
+ const rows=compareRows(d,chartDefaults)
+ near(rows[0].value,.0135587*95*365)
+ near(rows.find(x=>x.kind==='diet').value,175200)
+ near(rows.find(x=>x.kind==='tap').value,33.3116256*365)
+ const reverse=compareRows({...d,passive:100,active:5},{...chartDefaults,metric:1,fromDiet:0,toDiet:2})
+ near(reverse[0].value,-.0019251*95*365)
+ near(reverse.at(-1).value,-7.77*365)
+ const totals=compareRows(d,{...chartDefaults,change:0,days:1})
+ assert.deepEqual(totals.slice(-5).map(x=>x.value),[410,530,710,780,890])
+})
+test('Filtered comparisons handle missing estimates, zeroes and log scaling',()=>{
+ for(const lens of [1,2,3])for(const metric of [0,1,2])for(const log of [0,1]){
+ const model=allowed(lens)[0]
+ const data=compareRows({...d,model,lens,active:0,passive:0},{...chartDefaults,metric})
+ const scale=makeScale(data,log)
+ assert.equal(scale.width(0),0)
+ for(const x of data){
+  assert.ok(scale.width(x.value)>=0&&scale.width(x.value)<=100.00001)
+  if(x.end.group===0)assert.ok(allowed(lens).map(i=>factors[i][0]).includes(x.end.method))
+ }
+ }
+ assert.equal(compareRows({...d,model:8},{...chartDefaults,metric:2})[0].value,null)
+})
