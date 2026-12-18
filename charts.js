@@ -1,4 +1,4 @@
-import {compute,defaults,lenses,units,allowed,tier,num} from './model.js'
+import {compute,showerMinutes,showerResult,defaults,lenses,units,allowed,tier,num} from './model.js'
 
 const dietNames=['High meat','Low meat','Vegan','Vegetarian','Medium meat']
 const order=[2,3,1,4,0]
@@ -31,7 +31,13 @@ export function compareRows(inputs,c){
  }
  if(c.metric===0){
   push(c.change?'Brushing · tap off → on':'Brushing · tap on','#338dad',calc(2,0),calc(2,1),'tap')
-  push('Shower · '+num(state.extra)+' extra min/day','#64b3c2',calc(2,2),calc(2,1),'shower')
+  const noShower=c.change?showerResult(state,0):null
+  const showerColors=['#6cbfc8','#389cae','#18778c']
+  showerMinutes.forEach((minutes,i)=>{
+   const end=showerResult(state,minutes)
+   const label=c.change?'Shower · 0 → '+minutes+' min/day':end.label
+   push(label,showerColors[i],end,noShower,'shower')
+  })
  }
  if(c.metric!==2){
   if(c.change)push(dietNames[c.fromDiet]+' → '+dietNames[c.toDiet].toLowerCase(),colors[c.toDiet],calc(1,c.toDiet),calc(1,c.fromDiet),'diet')

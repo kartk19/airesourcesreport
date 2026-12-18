@@ -23,15 +23,16 @@ export const diets = [
   ['Vegetarian',0.53,4.16,6.01,'Vegetarian, excluding meat and fish',[0.38,0.89],[3.31,5.82],[5.04,9.32]],
   ['Medium meat',0.78,7.04,11.28,'Medium meat intake, 50–99 g/day',[0.54,2.02],[5.26,9.39],[7.38,26.32]]
 ]
-export const defaults={days:365,metric:0,ai:0,diet:0,home:0,active:1000,passive:10,model:5,lens:2,passiveModel:-1,billions:10,flow:2.2,minutes:2,times:2,shower:2.5,extra:1}
+export const defaults={days:365,metric:0,ai:0,diet:0,home:0,active:1000,passive:10,model:5,lens:2,passiveModel:-1,billions:10,flow:2.2,minutes:2,times:2,shower:2.5}
 export const gallon=3.785412
 export const units=['L','kg CO₂e','kWh']
 export const names=['Water use','Carbon emissions','Electricity']
-export const labels=[['Active user','Passive user','No AI'],diets.map(d=>d[0]),['Tap left running','Tap turned off','Extra shower time']]
+export const showerMinutes=[2,5,10]
+export const labels=[['Active user','Passive user','No AI'],diets.map(d=>d[0]),['Tap left running','Tap turned off',...showerMinutes.map(t=>t+'-minute daily shower')]]
 export const categories=['AI usage','Diet','Household water']
 export const num=n=>n==null?'Unavailable':n.toLocaleString('en-US',{maximumFractionDigits:9})
 export function compute(s,group,i){
- const {days:d,metric:m,flow,minutes,times,shower,extra}=s
+ const {days:d,metric:m,flow,minutes,times}=s
  const period=d===1?'1 day':d+' days'
  const model=choose(s,i)
  const [name,water,carbon,power,ref,scope]=factors[model]
@@ -90,10 +91,20 @@ export function compute(s,group,i){
    scope:a[4]+'. The group label approximates frequency using average mass. Estimates cover the whole diet at 2,000 kcal/day, standardized by age and gender.'+(m===2?'':' The published 95% uncertainty interval scales to '+a[m+5].map(x=>num(x*k*d)).join('–')+' '+unit+' over this period.'),
    formula:m===2?'Electricity is not reported separately.':num(a[m+1])+(m===0?' m³/day × 1,000 L/m³':' kg CO₂e/day')+' × '+period+' = '+num(value)+' '+unit}
  }
- const bath=i===2, f=bath?shower:flow,t=bath?extra:i===1?0:minutes,n=bath?1:times
- const value=m===0?f*gallon*t*n*d:null
- return {...base,value,refs:bath?['SHW','NIST']:['TAP','ADA','NIST'],note:bath?num(t)+' extra min/day':num(t)+' min × '+n+' brushes/day',method:bath?'Extra shower flow':'Avoidable brushing flow',
- scope:'Delivered water at the fixture. '+(bath?'One shower per day. Only the extra time counts.':'Wetting the brush and rinsing are assumed identical in both cases and cancel out. Turning off the tap saves the entire running-flow difference.')+' A measured flow can replace the US reference rate.',
- formula:m!==0?'Local treatment, heating and pumping data are missing.':num(f)+' US gal/min × '+gallon+' L/gal × '+t+' min × '+n+'/day × '+period+' = '+num(value)+' L'}
+ if(i>=2)return showerResult(s,showerMinutes[i-2])
+ const t=i===1?0:minutes
+ const value=m===0?flow*gallon*t*times*d:null
+ return {...base,value,refs:['TAP','ADA','NIST'],note:num(t)+' min × '+times+' brushes/day',method:'Avoidable brushing flow',
+ scope:'Delivered water at the fixture. Wetting the brush and rinsing are assumed identical in both cases and cancel out. Turning off the tap saves the entire running-flow difference. A measured flow can replace the US reference rate.',
+ formula:m!==0?'Local treatment, heating and pumping data are missing.':num(flow)+' US gal/min × '+gallon+' L/gal × '+t+' min × '+times+'/day × '+period+' = '+num(value)+' L'}
+}
+export function showerResult({days,metric,shower},duration){
+ const i=duration===0?null:2+showerMinutes.indexOf(duration)
+ const value=metric===0?shower*gallon*duration*days:null
+ const period=days===1?'1 day':days+' days'
+ return {group:2,i,category:categories[2],label:i===null?'No shower':labels[2][i],days,metric:names[metric],unit:units[metric],value,
+  refs:['SHW','NIST'],note:duration+' min/day',method:duration?duration+'-minute daily shower':'No shower',
+  scope:duration?'One shower every day at constant flow. Counts all water delivered while the shower runs. The durations are alternative scenarios. Change the flow rate under Adjust inputs.':'The comparison starts at zero minutes of shower flow.',
+  formula:metric!==0?'Local treatment, heating and pumping data are missing.':num(shower)+' US gal/min × '+gallon+' L/gal × '+duration+' min/day × '+period+' = '+num(value)+' L'}
 }
 export function rows(s){return labels.flatMap((list,g)=>list.map((_,i)=>compute(s,g,i)))}
