@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en" data-motion data-type="software">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Resources Report · AI and Environmental impact</title>
+<meta name="description" content="Calculate and compare the water use, carbon emissions and electricity behind AI queries, diets and everyday habits. Inspect each formula, assumption and source.">
+<meta name="page-type" content="software"><meta name="site-kind" content="software">
+<meta name="theme-color" content="#ffffff"><link rel="icon" href="mark.svg">
+<link rel="preload" href="lake.webp" as="image"><link rel="preload" href="source-serif-4-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin>
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+<link rel="stylesheet" href="assets/motion/motion.css"><link rel="stylesheet" href="style.css">
+<script type="module" src="assets/motion/motion.js"></script><script type="module" src="assets/moments/moments.js"></script>
+<script type="module" src="app.js"></script>
+</head>
+<body id="top">
+<header><div class="wrap bar">
+<a class="skip" href="#compare">Skip to calculator</a>
+<a class="brand" href="#top"><img src="mark.svg" width="36" height="36" alt="">AI Resources Report</a>
+<nav id="nav"><a href="#top" class="current">Overview</a><a href="#compare">Compare</a><a href="#method">Methodology</a><a href="#sources">Sources</a></nav>
+<button class="btn outlined" data-action="download"><i data-icon="download"></i>Download data</button>
+<button id="menu" aria-label="Toggle navigation" aria-expanded="false" aria-controls="nav"><i data-icon="menu"></i></button>
+</div></header>
+<main>
+<section class="hero" data-enter><div class="wrap">
+<div class="kicker">Interactive report <span></span> 2026</div>
+<h1 data-moment="liquid-type" data-moment-opts='{"strength":0.35}'>The footprint of <em>AI</em></h1>
+<p>How does your AI use compare with what you eat and the water you use at home?</p>
+<a href="#method" class="textlink"><i data-icon="book-open"></i> How we calculate <i data-icon="arrow-right"></i></a>
+</div></section>
+<div class="wrap">
+<section id="compare" aria-label="Footprint calculator" class="sheet">
+<div class="toolbar">
+<div class="metrics" role="group" aria-label="Impact metric"></div>
+<div class="period" role="group" aria-label="Time period"></div></div>
+<div id="cards"></div>
+<div class="sheetbottom"><div id="boundary"></div><button class="btn outlined" data-action="adjust"><i data-icon="sliders-horizontal"></i>Adjust inputs</button></div>
+</section>
+<noscript>Enable JavaScript to calculate results and view the source library.</noscript>
+<section class="block" id="scenarios">
+<div class="linehead"><h2>All scenarios</h2><button class="sub" data-action="reset"><i data-icon="rotate-ccw"></i>Reset defaults</button></div>
+<p id="chartintro"></p><div id="chart"></div>
+<div id="findings"></div>
+</section>
+<section class="block" id="method">
+<div class="kicker">Methodology</div><h2>Behind the numbers</h2>
+<p>Each estimate is for one person. Open a calculation to see the inputs, the arithmetic and the original evidence.</p>
+<div id="methods"></div>
+</section>
+<section class="block" id="sources">
+<div class="kicker">Evidence &amp; disclosures</div><h2>Source library</h2>
+<p id="coverage"></p>
+<div class="libraryTabs" role="group" aria-label="Library"><button data-lib="0" aria-pressed="true"></button><button data-lib="1" aria-pressed="false"></button></div>
+<div id="ranking"></div>
+<div class="filters"><label class="search"><i data-icon="search"></i><input id="query" type="search" aria-label="Search sources" placeholder="Search sources and authors"></label>
+<select id="topic" aria-label="Filter by topic"></select><select id="alignment" aria-label="Filter by alignment"></select></div>
+<p id="resultcount" role="status"></p><div id="results"></div>
+<button class="btn outlined" id="more">Show more sources</button>
+</section></div></main>
+<footer><div class="wrap"><a class="brand" href="#top"><img src="mark.svg" width="32" height="32" alt="">AI Resources Report</a><a href="https://github.com/kartk19/airesourcesreport">View on GitHub <i data-icon="arrow-up-right"></i></a><a href="#top">Back to top <i data-icon="arrow-up"></i></a></div></footer>
+<dialog aria-labelledby="modalHeading"><div class="modalhead"><h2 id="modalHeading"></h2><button aria-label="Close dialog" data-action="close"><i data-icon="x"></i></button></div><div id="content"></div></dialog>
+</body></html>

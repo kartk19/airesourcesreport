@@ -1,0 +1,60 @@
+import {chromium} from 'playwright'
+import assert from 'node:assert/strict'
+import path from 'node:path'
+import fs from 'node:fs'
+const browser=await chromium.launch({executablePath:process.env.CHROME})
+const page=await browser.newPage({reducedMotion:'reduce'})
+const errors=[]
+page.on('pageerror',e=>{errors.push(e);console.log(e)})
+page.on('console',e=>{if(e.type()==='error')console.log(e.text())})
+if(!process.env.URL)await page.route('https://report.test/**',async route=>{
+ const name=new URL(route.request().url()).pathname
+ const file=path.resolve('public','.'+(name==='/'?'/index.html':name))
+ if(!file.startsWith(path.resolve('public')+'/')||!fs.existsSync(file))return route.abort()
+ return route.fulfill({path:file})
+})
+await page.goto(process.env.URL||'https://report.test',{waitUntil:'networkidle'})
+for(const width of [1440,1024,768,390,320]){
+ await page.setViewportSize({width,height:width>=768?1000:850})
+ await page.screenshot({path:'/tmp/aires'+width+'.png'})
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width)
+}
+await page.setViewportSize({width:1280,height:800})
+const click=s=>page.locator(s).first().click({timeout:4000})
+const value=()=>page.locator('.value').first().innerText()
+assert.match(await value(),/1.197/)
+await click('[data-days="365"]')
+assert.match(await value(),/436.91/)
+await click('[data-math]')
+await click('[data-action=close]')
+await click('[data-action=adjust]')
+await page.fill('[name=active]','50')
+await page.selectOption('#factor','4')
+await click('form button')
+assert.match(await value(),/4.745/)
+await click('[data-metric="1"]')
+await click('[data-metric="2"]')
+assert.equal(await page.locator('.category').count(),3)
+await click('[data-action="reset"]')
+await page.selectOption('[data-choice=ai]','2')
+assert.match(await value(),/^0/)
+await click('[data-source]')
+await page.keyboard.press('Escape')
+await click('[data-lib="1"]')
+await page.fill('#query','cooling')
+assert.ok(await page.locator('#results details').count()>0)
+await click('#results summary')
+await click('[data-lib="0"]')
+await page.selectOption('#alignment','4')
+assert.equal(await page.locator('#results details').count(),2)
+await click('[data-action="download"]')
+for(const kind of ['csv','json']){
+ const event=page.waitForEvent('download')
+ await click('[data-action="'+kind+'"]')
+ const file=await (await event).path()
+ assert.ok(fs.statSync(file).size>3000)
+ if(kind==='json')assert.equal(JSON.parse(fs.readFileSync(file)).index.length,134)
+}
+await browser.close()
+assert.deepEqual(errors,[])
+console.log('Browser checks passed')
