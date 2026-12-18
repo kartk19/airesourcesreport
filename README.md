@@ -1,6 +1,6 @@
 # AI and Environmental impact
 
-AI Resources Report is a static interactive comparison of AI inference, UK dietary footprints, and water delivered at US household fixtures. Each scenario shows its assumptions, arithmetic and source notes. Browser exports include CSV results and JSON with input data, evidence and a supplementary Crossref index. No personal inputs leave the browser.
+AI Resources Report is a static interactive comparison of AI lifecycle estimates, UK dietary footprints, and water delivered at US household fixtures. Each scenario shows its assumptions, arithmetic and source notes. Browser exports include CSV results and JSON with input data, evidence and a supplementary Crossref index. No personal inputs leave the browser.
 
 ## Reproduce the site
 
@@ -10,7 +10,7 @@ The public directory is served directly. The Cloudflare Worker is named airesour
 
 ## Research scope
 
-The snapshot closes on December 17, 2026. This is a curated review, not a systematic review. The source notes distinguish documented relationships from editorial judgments. No independent audit was performed. OpenAI Codex assisted with the report. The initial scenario uses OpenAI fleet means with US electricity assumptions. The method panel and input controls explain alternatives. Direct cooling, electricity, food production and household flows have distinct boundaries. Do not combine them into a total.
+The snapshot closes on December 17, 2026. This is a curated review, not a systematic review. The source notes distinguish documented relationships from editorial judgments. No independent audit was performed. OpenAI Codex assisted with the report. The initial scenario combines OpenAI fleet means and US electricity assumptions with a cross-model Olmo 3 development proxy allocated over an illustrative 10 billion lifetime queries. The model and lifetime assumption are editable. No entry has a complete cradle-to-grave inventory. The AI-favorable, neutral and AI-critical filters restrict input publications by editorial assessment. Secondary articles may reuse estimates from other groups. See the limitations section on the site. The method panel and input controls explain alternatives. Direct cooling, electricity, food production and household flows have distinct boundaries. Do not combine them into a total.
 
 - [Calculator](public/model.js) contains the study inputs and formulas. Missing metrics use null.
 - [Evidence](public/sources.js) contains primary links and qualitative assessments. No estimate is adjusted by its assessment.

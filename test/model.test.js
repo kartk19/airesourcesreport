@@ -1,22 +1,22 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {compute,defaults as d,rows,factors} from '../public/model.js'
+import {compute,defaults as d,rows,factors,allowed} from '../public/model.js'
 import {sources} from '../public/sources.js'
 const near=(x,y)=>assert.ok(Math.abs(x-y)<1e-8,`${x} vs ${y}`)
 test('OpenAI mixed means and separate medians',()=>{
- near(compute(d,0,0).value,1.197)
- near(compute(d,0,1).value,0.05985)
- near(compute({...d,model:3},0,0).value,0.0002)
- near(compute({...d,metric:1},0,0).value,.15)
- near(compute({...d,metric:2},0,0).value,.29)
+ near(compute(d,0,0).serving,1.197)
+ near(compute(d,0,1).serving,0.05985)
+ near(compute({...d,model:3},0,0).serving,0.0002)
+ near(compute({...d,metric:1},0,0).serving,.15)
+ near(compute({...d,metric:2},0,0).serving,.29)
 })
 test('Geography, source and unavailable values',()=>{
- near(compute({...d,model:5},0,0).value,1.6904)
- near(compute({...d,model:6},0,0).value,2.9926)
- near(compute({...d,model:7},0,0).value,.759)
- near(compute({...d,model:8},0,0).value,4.5)
- assert.equal(compute({...d,model:8,metric:2},0,0).value,null)
- assert.equal(compute({...d,model:8,metric:2},0,2).value,0)
+ near(compute({...d,model:5},0,0).serving,1.6904)
+ near(compute({...d,model:6},0,0).serving,2.9926)
+ near(compute({...d,model:7},0,0).serving,.759)
+ near(compute({...d,model:8},0,0).serving,4.5)
+ assert.equal(compute({...d,model:8,metric:2},0,0).serving,null)
+ assert.equal(compute({...d,model:8,metric:2},0,2).serving,0)
 })
 test('UK diet medians and US fixtures',()=>{
  assert.deepEqual(rows(d).slice(3,6).map(r=>r.value),[890,710,410])
@@ -37,6 +37,26 @@ test('All profiles scale and every reference resolves',()=>{
     assert.ok(refs.length&&refs.every(id=>ids.has(id)))
     if(value!=null)near(value,daily[i].value*days)
    })
+  }
+ }
+})
+test('Upstream shares, synthetic data and missing metrics',()=>{
+ near(compute(d,0,0).value,1.35587)
+ near(compute({...d,metric:2},0,0).value,.413)
+ near(compute({...d,metric:1},0,0).value,.19251)
+ near(compute({...d,billions:20},0,0).allocated,.15887/2)
+ near(compute({...d,model:5},0,0).value,1.74479)
+ near(compute({...d,model:9},0,0).value,2.507)
+ near(compute({...d,model:10,metric:2},0,0).value,.30287)
+ near(compute({...d,passiveModel:4},0,1).serving,.0013)
+ assert.equal(compute({...d,metric:2,model:8},0,0).value,null)
+})
+test('Filtered calculator uses only eligible AI inputs across every metric',()=>{
+ for(const lens of [1,2,3]){
+  for(const model of allowed(lens)) for(const metric of [0,1,2]){
+   const r=compute({...d,model,lens,metric},0,0)
+   for(const id of r.refs)assert.equal(sources.find(x=>x.id===id).rank,[null,2,0,3][lens])
+   if(r.value!==null)near(r.value,r.serving+r.allocated)
   }
  }
 })
