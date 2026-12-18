@@ -16,6 +16,11 @@ if(!process.env.URL)await page.route('https://report.test/**',async route=>{
 await page.goto(process.env.URL||'https://report.test',{waitUntil:'networkidle'})
 for(const width of [1440,1024,768,390,320]){
  await page.setViewportSize({width,height:width>=768?1000:850})
+ if(width<=768){
+  const targets=await page.locator('.lifetime-control button').evaluateAll(nodes=>nodes.map(el=>el.getBoundingClientRect().height))
+  assert.equal(targets.length,4)
+  assert.ok(targets.every(height=>height>=44))
+ }
  const hero=await page.locator('#chart').boundingBox()
  const title=await page.locator('h1').boundingBox()
  const stats=await page.locator('#compare').boundingBox()
