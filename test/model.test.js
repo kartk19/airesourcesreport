@@ -24,7 +24,7 @@ test('UK diet medians and US fixtures',()=>{
  assert.deepEqual(rows({...d,metric:1}).slice(3,6).map(r=>r.value),[10.24,5.37,2.47])
  near(compute(d,2,0).value,33.3116256)
  near(compute(d,2,1).value,0)
- near(compute(d,2,2).value,9.46353)
+ near(compute(d,2,2).value,18.92706)
  near(compute({...d,flow:1.5,days:365},2,0).value,1.5*3.785412*4*365)
 })
 test('All profiles scale and every reference resolves',()=>{
@@ -91,10 +91,28 @@ test('Default hero matches the yearly neutral water comparison',()=>{
  const bars=compareRows(defaults,chartDefaults)
  assert.deepEqual([chartDefaults.metric,chartDefaults.days,chartDefaults.change,chartDefaults.log,chartDefaults.toDiet],[0,365,0,0,0])
  assert.deepEqual([defaults.passive,defaults.active,defaults.lens,defaults.model],[10,1000,2,5])
- assert.equal(bars.length,11)
+ assert.equal(bars.length,13)
  near(bars[0].value,63.684835)
  near(bars[1].value,6368.4835)
  near(bars.at(-1).value,324850)
  assert.equal((bars.at(-1).value/bars[1].value).toFixed(3),'51.009')
  assert.deepEqual(makeScale(bars,chartDefaults.log).ticks,[0,80000,160000,240000,320000,400000])
+})
+
+test('Three full daily showers use the same flow rate in both chart modes',()=>{
+ for(const days of [1,30,365])for(const change of [0,1])for(const shower of [2,2.5]){
+  const state={...defaults,days,shower}
+  const items=compareRows(state,{...chartDefaults,days,change}).filter(r=>r.kind==='shower')
+  assert.equal(items.length,3)
+  for(const [j,t] of [2,5,10].entries()){
+   const row=items[j]
+   const liters=t*shower*3.785412*days
+   near(row.value,liters)
+   near(compute(state,2,2+j).value,liters)
+   assert.deepEqual(row.end.refs,['SHW','NIST'])
+   assert.equal(row.start?.value,change?0:undefined)
+   assert.match(row.end.formula,new RegExp(t+' min/day'))
+  }
+ }
+ for(const metric of [1,2])assert.ok(!compareRows(defaults,{...chartDefaults,metric}).some(r=>r.kind==='shower'))
 })
