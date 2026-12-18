@@ -4,6 +4,9 @@ queries=['artificial intelligence water footprint','AI data centers water consum
 def clean(v):
  return ' '.join(re.sub('<[^>]+>','',html.unescape(v)).split())
 def match(s,p): return re.search(p,s,re.I)
+import re,json
+def tidy(s):
+ return ' · '.join(re.sub(' +',' ',a).strip(' ,') for a in re.sub(r'(,? ?Apt \d+|, 125 Dongseodaero Yuseong-gu|D01 K822|\b\d{3,}\b(-\d+)?|, Francisco J. Múgica S/N)','',s).split(' · ') if a.strip(' ,'))
 items={}
 for query in queries:
  url='https://api.crossref.org/works?'+urllib.parse.urlencode({'query.title':query,'rows':200,'filter':'from-pub-date:2016-01-01,until-pub-date:2026-12-17','select':'title,author,publisher,DOI,issued,funder,type'})
@@ -27,7 +30,7 @@ for query in queries:
   key=re.sub(r'\W','',title.lower())
   old=items.get(key)
   if not old or len(org)+len(aff)>len(old[4])+len(old[5]):
-   items[key]=[title,y,clean(row.get('publisher','')),row['DOI'],clean(org),clean(aff),clean(author.get('family','')),row['type']]
+   items[key]=[title,y,clean(row.get('publisher','')),row['DOI'],clean(org),tidy(clean(aff)),clean(author.get('family','')),row['type']]
  print(query,len(items),flush=True)
  time.sleep(1)
 approved=set(json.load(open('screened-dois.json')))

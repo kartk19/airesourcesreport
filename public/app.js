@@ -100,11 +100,28 @@ function methods(){
  ${diets.map(([n,w,c,l,note,wr,cr,lr])=>`<p><b>${n} · ${note}</b><br>Water = ${w} m³ × 1,000 × ${s.days} = ${num(w*1000*s.days)} L. Daily interval ${wr.join('–')} m³.<br>100-year warming impact = ${c} × ${s.days} = ${num(c*s.days)} kg CO₂e. Daily interval ${cr.join('–')} kg CO₂e.<br>Land use = ${l} × ${s.days} = ${num(l*s.days)} m² in the study’s accounting. Daily interval ${lr.join('–')} m².</p>`).join('')}
  <p>The main daily water gap is 890 − 410 = 480 L. The authors report 210 L in a secondary analysis using different food data. The choice of dataset matters. Differences between rounded group medians are our arithmetic, separate from the paper’s paired simulation results. ${ref('DIET')}</p>`),
  details('Running taps and showers',`<p>${assumptions[2]} ${refs(['ADA','TAP','SHW'])}</p><p>US gallons/min × ${gallon} L/gallon × minutes × events/day × days = delivered liters. Our standard flows are 2.2 for the tap and 2.5 for the shower. The WaterSense limits are 1.5 and 2.0 respectively. Measure your own flow by dividing liters collected by minutes elapsed and then by ${gallon}. ${ref('NIST')}</p>
- <div class="math">${compute({...s,metric:0},2,0).formula}</div><p>Tap off during brushing = zero extra running minutes. Water saved equals tap on minus tap off. Rinsing is outside both scenarios.</p><div class="math">${compute({...s,metric:0},2,2).formula}</div>`),
+ <div class="math">${compute({...s,metric:0},2,0).formula}</div><p>Tap off during brushing = zero extra running minutes. Water saved equals tap on minus tap off. Rinsing is outside both scenarios.</p><p>As a separate check, the EPA gives 8 US gallons/day, or 8 × 3.785412 = 30.283296 L/day. Our default is 2.2 × 2 × 2 = 8.8 US gallons/day. The EPA figure is a general example. Our scenario assumes full standard flow for all four minutes. ${ref('SAVE')}</p><div class="math">${compute({...s,metric:0},2,2).formula}</div>`),
  details('What the calculator leaves out',`<p>Daily, monthly and yearly use 1, 30 and 365 identical days. Results are scenarios, not measurements of your behavior or marginal savings from one fewer query. We show up to five significant digits, calculate from unrounded inputs and show up to nine decimals in equations. Ratios divide the stated difference by active AI use. Each chart divides by its own category maximum.</p><p>We exclude implicit AI, personal devices and any separate allocation for infrastructure, training or hardware. Individual source boundaries vary. Carbon is shown as CO₂ equivalent. Household treatment and heating lack local inputs. An unavailable value is never substituted with zero in an estimate.</p><p>Small per-query estimates can coexist with substantial infrastructure demand. Berkeley Lab estimated 66 billion liters of direct US data center water consumption in 2023. The IEA estimated 415 TWh of global data center electricity in 2024. Both include non-AI workloads. Neither number is allocated to your queries. ${refs(['LBNL','IEA'])}</p>`),
  details('How we assess possible bias',`<p>We rank apparent conflicts in tiers. First come public standards and studies with limited apparent commercial stakes, then sources with unresolved incentives. We flag vendors and explicit campaigns separately as directional risks of equal priority. Within each tier entries are alphabetical. These judgments are qualitative. They do not measure truthfulness or intent.</p><p>We consider disclosed funding, employer, product ownership, policy objectives, access to raw data and how boundaries could affect a result. We do not infer bias from the size of an estimate. For diet and home we assess the relevant industry or conservation incentive. Unknown funding stays unknown.</p><p>This report was assembled with OpenAI’s Codex. Its developer is also a source. The default uses OpenAI data. You can compare other studies and inspect the code. No independent peer review of this report has taken place.</p>`)
  ].join('')
  $$('#methods details').forEach((e,i)=>e.open=!!open[i])
+}
+function screen(record){
+ const [, , ,doi,f,a]=record
+ const notes={
+ '10.4018/979-8-3373-8434-4.ch008':'Oracle affiliation. A cloud vendor has a potential interest in defending data center expansion. The author’s position and funding are unverified.',
+ '10.21105/joss.07471':'GenAI Impact affiliation. An evaluation tool can benefit from greater attention to measurement. This does not establish a stance on AI.',
+ '10.1145/3725984':'A technology consultancy appears alongside academic affiliations. Commercial incentives could relate to adopting or assessing AI. Direction unknown.',
+ '10.1109/itherm55375.2024.10709470':'Molex affiliation suggests a supplier interest in cooling and interconnect technology. No conclusion about AI advocacy.',
+ '10.1145/3727200.3727208':'Green Coding Solutions affiliation suggests an interest in efficient software. No basis to infer a position on AI overall.',
+ '10.1109/icepet61938.2024.10626044':'A technology company appears alongside a standards institute. Check for product-related interests before using any estimates.',
+ '10.3390/s22103704':'The listed AI Research Institute belongs to a university. Its name alone does not demonstrate commercial AI sponsorship.',
+ '10.1109/access.2021.3125092':'The funding record includes an industry group and a data center project. Commercial influence is possible but the direction is unknown.'
+ }
+ if(notes[doi])return notes[doi]
+ if(f)return 'Funding is listed. No direct vendor role was established from the deposited funder names. Other sponsorship and the direction of any incentive remain unknown.'
+ if(a)return 'Only affiliations are available for this screen. Employment alone cannot rule out sponsorship or identify an advocacy position.'
+ return 'This record lacks funder and affiliation data. Its title and publisher alone cannot establish motives or independence.'
 }
 function sourceDetails(x){
  return `<div class="source"><h3>${esc(x.id)} · ${esc(x.title)}</h3><p>${esc(x.publisher)} · ${ranks[x.rank]}</p><p>${esc(x.evidence)}</p><p><b>Possible bias</b> ${esc(x.bias)}</p><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">Open original source ${icon('arrow-up-right')}</a></div>`
@@ -127,7 +144,7 @@ function showList(append=false){
  $('#results').innerHTML=data.slice(0,limit).map(x=>{
  if(!lib)return details(`<span><small>${x.id} · ${x.publisher} · ${x.topic}</small>${x.title}</span><span class="rank r${x.rank}">${ranks[x.rank]}</span>`,sourceDetails(x))
  const [title,y,p,doi,f,aff,author,type]=x.map(esc)
- return details(`<span><small>${y} · ${author||'Author unavailable'} · ${p}</small>${title}</span><span class="rank r1">Unassessed</span>`,`<div class="source"><p>${type} · DOI ${doi}</p><p><b>Funders</b> ${f||'Unknown in Crossref'}</p><p><b>Affiliations</b> ${aff||'Unknown in Crossref'}</p><p>${f?'Check whether the listed funders have a stake in the work.':'Missing funder metadata prevents an independence judgment.'} A title or publisher alone does not establish a motive.</p><a href="https://doi.org/${encodeURI(x[3])}" target="_blank" rel="noopener noreferrer">Open publication ${icon('arrow-up-right')}</a></div>`)
+ return details(`<span><small>${y} · ${author||'Author unavailable'} · ${p}</small>${title}</span><span class="rank r1">Metadata only</span>`,`<div class="source"><p>${type} · DOI ${doi}</p><p><b>Funders</b> ${f||'Unknown in Crossref'}</p><p><b>Affiliations</b> ${aff||'Unknown in Crossref'}</p><p><b>Preliminary assessment</b> ${screen(x)}</p><a href="https://doi.org/${encodeURI(x[3])}" target="_blank" rel="noopener noreferrer">Open publication ${icon('arrow-up-right')}</a></div>`)
  }).join('')
  $$('#results details').forEach((e,i)=>e.open=!!old[i])
  $('#more').hidden=data.length<=limit
@@ -135,7 +152,7 @@ function showList(append=false){
 function download(kind){
  const records=[0,1,2].flatMap(metric=>rows({...s,metric}))
  const csv=[Object.keys(records[0]),...records.map(r=>Object.values(r))].map(row=>row.map(x=>'"'+String(x??'').replaceAll('"','""')+'"').join(',')).join('\r\n')
- const bundle={asOf:'2026-12-17',inputs:s,defaults,assumptions,records,aiSchema:['scenario','waterComponentsML','gramsCO2e','Wh','source','scope'],factors,dietSchema:['diet','m3','kgCO2e','m2','definition','water95','carbon95','land95'],diets,gallon,ranks,sources,indexSchema:['title','year','publisher','DOI','funder','affiliations','firstAuthorFamily','type'],index}
+ const bundle={asOf:'2026-12-17',inputs:s,defaults,assumptions,records,aiSchema:['scenario','waterComponentsML','gramsCO2e','Wh','source','scope'],factors,dietSchema:['diet','m3','kgCO2e','m2','definition','water95','carbon95','land95'],diets,gallon,ranks,sources,preliminaryAssessments:index.map(screen),indexSchema:['title','year','publisher','DOI','funder','affiliations','firstAuthorFamily','type'],index}
  const link=document.createElement('a')
  link.href=URL.createObjectURL(new Blob([kind==='csv'?csv:JSON.stringify(bundle,null,2)],{type:kind==='csv'?'text/csv;charset=utf-8':'application/json'}))
  link.download='airesourcesreport-'+s.days+'days.'+kind
@@ -168,7 +185,7 @@ function menu(on){
 $('#menu').onclick=()=>menu(!$('#nav').classList.contains('open'))
 document.addEventListener('click',e=>{if(!e.target.closest('#menu')&&$('#nav').classList.contains('open'))menu(false)})
 document.addEventListener('keydown',e=>{if(e.key==='Escape')menu(false)})
-box.onclick=e=>{if(e.target===box&&e.target.getBoundingClientRect().left>e.clientX)box.close()}
+box.onclick=e=>{const r=box.getBoundingClientRect();if(e.target===box&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))box.close()}
 function activeNav(){
  let current=0
  ;['#compare','#method','#sources'].forEach((id,i)=>{if($(id).getBoundingClientRect().top<=145)current=i+1})
