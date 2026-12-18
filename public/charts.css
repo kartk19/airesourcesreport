@@ -10,22 +10,22 @@
 .impact .switch button{padding:8px 16px;font-weight:550;border-radius:7px;line-height:20px;font-size:14px}
 .impact .switch button[aria-pressed=true]{color:var(--blue);box-shadow:0 1px 4px #26405a30;background:var(--plain)}
 .impact .switch button:hover{color:var(--blue)}
-.impact .chart-fields{align-items:flex-end;justify-content:space-between;flex-wrap:wrap;margin:23px 0 20px;gap:14px 28px}
+.impact .chart-fields{align-items:flex-end;justify-content:space-between;flex-wrap:wrap;margin:18px 0 16px;gap:14px 28px}
 .chart-fields label,.diet-fields{display:grid;gap:7px;font-size:13px;font-weight:600;flex:auto;min-width:0}
 .chart-fields span{gap:9px}
 .impact .chart-fields :is(input,select){border-radius:8px;min-height:40px;padding:8px 10px;font-size:14px;font-weight:500;min-width:0;width:100%;border:1px solid var(--line);background-color:var(--plain);line-height:20px}
 .impact .chart-fields select{padding-right:26px;cursor:pointer;background-position:right 7px center}
 .impact .chart-fields input{width:7em;flex:1}
 .chart-fields .diet-fields{flex:2}
-.chart-bar{border-top:1px solid var(--line);padding-top:20px}
-.vs-summary{padding:20px 0;gap:0;align-items:stretch}
+.chart-bar{border-top:1px solid var(--line);padding-top:16px}
+.vs-summary{padding:16px 0;gap:0;align-items:stretch}
 .vs-summary>div{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between}
 .vs-summary>div+div{padding-left:4%;border-left:1px solid var(--line)}
 .vs-summary small{display:block;color:var(--muted);font-size:14px;font-weight:500}
 .vs-summary strong{font-size:clamp(19px,2.95cqw,35px);letter-spacing:-.04em;font-weight:620;overflow-wrap:anywhere}
 .vs-summary>div:first-child strong{color:var(--blue)}
 .vs-label{font-size:14px;color:var(--muted);margin:6px 0 12px}
-.impact .vs-row,.vs-axis{display:grid;align-items:center;grid-template-columns:var(--cols);text-align:left;gap:0 16px;width:100%;min-height:46px;font-size:14px}
+.impact .vs-row,.vs-axis{display:grid;align-items:center;grid-template-columns:var(--cols);text-align:left;gap:0 16px;width:100%;min-height:40px;font-size:14px}
 .impact .vs-row:hover,.impact .vs-row:focus-visible{background:var(--panel);color:var(--blue)}
 .vs-row:hover .vs-track>span{filter:brightness(.92)}
 .vs-name{display:flex;align-items:center;gap:9px;font-weight:500;padding-block:4px}
@@ -62,7 +62,7 @@
  .vs-label,.impact .vs-guide,.impact .vs-assumption{font-size:12px}.vs-name:before{display:none}
 }
 @container(max-width:315px){.impact .switch button{padding:5px 6px}.impact .chart-fields select{padding-left:5px;padding-right:19px;background-position:right 3px center}.vs-summary strong{font-size:16px}}
-#chart.impact{background:white;border-radius:16px;border:1px solid var(--line);margin-bottom:24px}
+#chart.impact{background:white;border-radius:16px;border:1px solid var(--line);margin-bottom:18px;box-shadow:0 6px 26px #1c3e6b0d,0 1px 4px #1c3e6b0a}
 #findings{margin:0 0 24px}
 @media(min-width:921px) and (max-width:1180px){nav{gap:13px;font-size:13px}.bar{width:95%}.bar .btn{padding-inline:10px}.brand{font-size:18px}}
 @container(max-width:600px){

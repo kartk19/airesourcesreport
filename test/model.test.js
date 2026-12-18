@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {compute,defaults as d,rows,factors,allowed} from '../public/model.js'
+import {compute,defaults,rows,factors,allowed} from '../public/model.js'
 import {sources} from '../public/sources.js'
+const d={...defaults,days:1,active:100,passive:5,model:0,lens:0}
 const near=(x,y)=>assert.ok(Math.abs(x-y)<1e-8,`${x} vs ${y}`)
 test('OpenAI mixed means and separate medians',()=>{
  near(compute(d,0,0).serving,1.197)
@@ -62,11 +63,11 @@ test('Filtered calculator uses only eligible AI inputs across every metric',()=>
 })
 import {makeScale,compareRows,chartDefaults} from '../public/charts.js'
 test('Annual changes use identical days and signed differences across categories',()=>{
- const rows=compareRows(d,chartDefaults)
+ const rows=compareRows(d,{...chartDefaults,change:1})
  near(rows[0].value,.0135587*95*365)
  near(rows.find(x=>x.kind==='diet').value,175200)
  near(rows.find(x=>x.kind==='tap').value,33.3116256*365)
- const reverse=compareRows({...d,passive:100,active:5},{...chartDefaults,metric:1,fromDiet:0,toDiet:2})
+ const reverse=compareRows({...d,passive:100,active:5},{...chartDefaults,change:1,metric:1,fromDiet:0,toDiet:2})
  near(reverse[0].value,-.0019251*95*365)
  near(reverse.at(-1).value,-7.77*365)
  const totals=compareRows(d,{...chartDefaults,change:0,days:1})
@@ -83,5 +84,17 @@ test('Filtered comparisons handle missing estimates, zeroes and log scaling',()=
   if(x.end.group===0)assert.ok(allowed(lens).map(i=>factors[i][0]).includes(x.end.method))
  }
  }
- assert.equal(compareRows({...d,model:8},{...chartDefaults,metric:2})[0].value,null)
+ assert.equal(compareRows({...d,model:8},{...chartDefaults,metric:2,change:1})[0].value,null)
+})
+
+test('Default hero matches the yearly neutral water comparison',()=>{
+ const bars=compareRows(defaults,chartDefaults)
+ assert.deepEqual([chartDefaults.metric,chartDefaults.days,chartDefaults.change,chartDefaults.log,chartDefaults.toDiet],[0,365,0,0,0])
+ assert.deepEqual([defaults.passive,defaults.active,defaults.lens,defaults.model],[10,1000,2,5])
+ assert.equal(bars.length,11)
+ near(bars[0].value,63.684835)
+ near(bars[1].value,6368.4835)
+ near(bars.at(-1).value,324850)
+ assert.equal((bars.at(-1).value/bars[1].value).toFixed(3),'51.009')
+ assert.deepEqual(makeScale(bars,chartDefaults.log).ticks,[0,80000,160000,240000,320000,400000])
 })
